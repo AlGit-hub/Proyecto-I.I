@@ -1,15 +1,15 @@
 {
   "id": "./index.html",
-  "name": "Lumi · Luz de casa por voz",
+  "name": "Lumi 2.0 · Luz de casa por voz",
   "short_name": "Lumi",
-  "description": "Controla las luces de tu casa con tu voz.",
+  "description": "Control de iluminación inteligente por voz (offline con Vosk y online con Web Speech API) conectado a Arduino por USB y Bluetooth HM-10.",
   "lang": "es",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0E1530",
-  "theme_color": "#0E1530",
+  "background_color": "#070B15",
+  "theme_color": "#070B15",
   "icons": [
     {
       "src": "icons/icon-192.png",

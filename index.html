@@ -1,1646 +1,422 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lumi · Luz de casa por voz</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%20%3Cdefs%3E%20%3CradialGradient%20id%3D%22o%22%20cx%3D%2235%25%22%20cy%3D%2230%25%22%20r%3D%2280%25%22%3E%20%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23FFF4D6%22%2F%3E%20%3Cstop%20offset%3D%22.45%22%20stop-color%3D%22%23FFC857%22%2F%3E%20%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23FF9F43%22%2F%3E%20%3C%2FradialGradient%3E%20%3CradialGradient%20id%3D%22h%22%20cx%3D%2250%25%22%20cy%3D%2250%25%22%20r%3D%2250%25%22%3E%20%3Cstop%20offset%3D%22.55%22%20stop-color%3D%22%23FFC857%22%20stop-opacity%3D%22.35%22%2F%3E%20%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23FFC857%22%20stop-opacity%3D%220%22%2F%3E%20%3C%2FradialGradient%3E%20%3C%2Fdefs%3E%20%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%230E1530%22%2F%3E%20%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2230%22%20fill%3D%22url(%23h)%22%2F%3E%20%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2219%22%20fill%3D%22url(%23o)%22%2F%3E%20%3C%2Fsvg%3E">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<meta name="theme-color" content="#0E1530">
-<meta name="mobile-web-app-capable" content="yes">
-<style>
-  /* Tipografía local (funciona sin internet) */
-  @font-face {
-    font-family: "Bricolage Grotesque Variable";
-    font-style: normal; font-display: swap; font-weight: 200 800;
-    src: url("fonts/bricolage-grotesque-latin.woff2") format("woff2-variations"), url("fonts/bricolage-grotesque-latin.woff2") format("woff2");
-  }
-  :root {
-    --noche:  #0E1530;
-    --noche2: #161F42;
-    --muro:   #34417A;
-    --niebla: #E4EAFF;
-    --tenue:  #93A0D0;
-    --luz:    #FFC857;
-    --luz2:   #FF9F43;
-    --ok:     #6EE7B7;
-    --err:    #FF8F8F;
-    --fuente: "Bricolage Grotesque Variable", "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
-  }
-  * { box-sizing: border-box; }
-  [hidden] { display: none !important; }
-  html { color-scheme: dark; }
-  /* La página entera se ilumina con cada luz encendida (0 a 1) */
-  @property --amb { syntax: "<number>"; inherits: true; initial-value: 0; }
-  body {
-    margin: 0; min-height: 100vh;
-    font-family: var(--fuente); color: var(--niebla);
-    --amb: 0;
-    transition: --amb .9s ease;
-    background:
-      radial-gradient(1100px 620px at 50% 115%, rgba(255,200,87, calc(var(--amb) * .20)), transparent 65%),
-      radial-gradient(900px 500px at 15% -10%, rgba(255,200,87, calc(.08 + var(--amb) * .06)), transparent 60%),
-      var(--noche);
-  }
-  button, input, summary, select { font: inherit; color: inherit; }
-  :focus-visible { outline: 3px solid var(--luz); outline-offset: 3px; }
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070B15">
+  <meta name="description" content="Lumi 2.0 Pro Max · Control de iluminación inteligente por voz (offline con Vosk y online con Web Speech API) conectado a Arduino por USB y Bluetooth HM-10.">
+  <title>Lumi 2.0 · Iluminación inteligente por voz</title>
 
-  .pagina { max-width: 1120px; margin: 0 auto; padding: 24px 20px 48px; }
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="manifest" href="./manifest.webmanifest">
 
-  /* ---------- Encabezado ---------- */
-  .cabecera { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 28px; }
-  .marca { display: flex; align-items: baseline; gap: 14px; }
-  .marca h1 { margin: 0; font-size: 2.1rem; font-weight: 800; letter-spacing: -.03em; }
-  .marca p { margin: 0; color: var(--tenue); font-size: .98rem; }
-  .estados { display: flex; gap: 8px; flex-wrap: wrap; }
-  .ficha { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 99px; background: var(--noche2); border: 1px solid var(--muro); font-size: .88rem; }
-  .ficha i { width: 9px; height: 9px; border-radius: 50%; background: var(--err); }
-  .ficha.ok i { background: var(--ok); }
-  .ficha.espera i { background: var(--luz); }
-
-  .aviso { margin: -10px 0 22px; padding: 12px 16px; border: 1px solid var(--luz2); border-radius: 14px; background: rgba(255,159,67,.1); color: var(--niebla); font-size: .9rem; line-height: 1.45; }
-
-  /* ---------- Escena principal ---------- */
-  .escena { display: grid; grid-template-columns: minmax(280px, 360px) 1fr; gap: 32px; align-items: start; }
-
-  .lumi { display: flex; flex-direction: column; gap: 18px; }
-  /* Anillo de confianza: se llena con lo que Lumi entiende; la marca es tu mínimo */
-  .orbe-caja { position: relative; width: 176px; aspect-ratio: 1; display: grid; place-items: center; }
-  .orbe-caja .orbe { width: 73%; height: 73%; }
-  .anillo { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-  .anillo .pista { fill: none; stroke: var(--muro); stroke-width: 5; opacity: .55; }
-  .anillo .prog { fill: none; stroke: var(--luz); stroke-width: 5; stroke-dasharray: 502.65; stroke-dashoffset: 502.65; transition: stroke-dashoffset .15s linear, stroke .2s; }
-  .anillo.pasa .prog { stroke: var(--ok); }
-  .anillo .marca { stroke: var(--niebla); stroke-width: 3; stroke-linecap: round; }
-  .orbe {
-    width: 128px; height: 128px; border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #FFF4D6 0%, var(--luz) 45%, var(--luz2) 100%);
-    box-shadow: 0 0 70px rgba(255,200,87,.45);
-    transition: filter .4s, box-shadow .4s;
-  }
-  .orbe[data-estado="reposo"] { filter: saturate(.55) brightness(.75); box-shadow: 0 0 30px rgba(255,200,87,.18); }
-  .orbe[data-estado="escucha"] { animation: respira 3.4s ease-in-out infinite; }
-  .orbe[data-estado="habla"] { animation: late .55s ease-in-out infinite alternate; }
-  @keyframes respira { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
-  @keyframes late { from { transform: scale(1); } to { transform: scale(1.1); } }
-
-  .burbuja {
-    margin: 0; padding: 16px 18px; min-height: 5.6em;
-    background: var(--noche2); border: 1px solid var(--muro);
-    border-radius: 20px 20px 20px 4px;
-    font-size: 1.22rem; line-height: 1.35; font-weight: 600; letter-spacing: -.01em;
-  }
-  .escuche { margin: -6px 0 0; min-height: 1.3em; color: var(--tenue); font-size: .92rem; }
-  .decision { margin: -10px 0 0; min-height: 1.3em; color: var(--luz); font-size: .9rem; }
-  .ejemplo { margin: 0; color: var(--tenue); font-size: .92rem; line-height: 1.5; }
-  .ejemplo q { color: var(--niebla); quotes: "«" "»"; }
-
-  /* Selector del modo de voz */
-  .modos-caja { display: flex; flex-direction: column; gap: 6px; }
-  .modos-caja > span { color: var(--tenue); font-size: .8rem; }
-  .modos { display: flex; flex-wrap: wrap; gap: 6px; }
-  .modo { padding: 7px 12px; border-radius: 99px; border: 1px solid var(--muro); background: var(--noche2); cursor: pointer; font-size: .84rem; font-weight: 600; transition: background .2s; }
-  .modo:hover:not(:disabled) { background: #1E2A57; }
-  .modo:disabled { opacity: .5; cursor: not-allowed; }
-  .modo[aria-pressed="true"], .modo[aria-pressed="true"]:hover:not(:disabled) { background: var(--luz); border-color: var(--luz); color: #1A1330; }
-
-  /* ---------- Plano de la casa ---------- */
-  .plano {
-    display: grid; grid-template-columns: 1.35fr 1fr; grid-template-rows: 1fr 1fr 1fr;
-    gap: 6px; padding: 6px; background: var(--muro);
-    border-radius: 22px; min-height: 400px;
-    grid-template-areas: "sala cocina" "sala cuarto" "sala bano";
-  }
-  .hab {
-    position: relative; overflow: hidden; border: 0; cursor: pointer; text-align: left;
-    padding: 18px 20px; background: #0A1028; color: var(--niebla);
-    display: flex; flex-direction: column; justify-content: flex-end; gap: 2px;
-    transition: background .5s;
-  }
-  .hab[data-hab="sala"] { grid-area: sala; border-radius: 16px 4px 4px 16px; }
-  .hab[data-hab="cocina"] { grid-area: cocina; border-radius: 4px 16px 4px 4px; }
-  .hab[data-hab="cuarto"] { grid-area: cuarto; border-radius: 4px; }
-  .hab[data-hab="bano"] { grid-area: bano; border-radius: 4px 4px 16px 4px; }
-  .hab:hover { background: #0D1534; }
-  .hab[aria-pressed="true"] { background: radial-gradient(circle at 50% 42%, rgba(255,200,87,.26), rgba(255,159,67,.07) 60%, #0A1028 100%); }
-
-  .lampara {
-    position: absolute; left: 50%; top: 42%; width: 54px; height: 54px; transform: translate(-50%, -50%);
-    border-radius: 50%; border: 2px solid var(--muro); display: grid; place-items: center;
-    transition: all .45s;
-  }
-  .lampara::after { content: ""; width: 16px; height: 16px; border-radius: 50%; background: var(--muro); transition: all .45s; }
-  .hab[aria-pressed="true"] .lampara { border-color: var(--luz); box-shadow: 0 0 90px 36px rgba(255,200,87,.38); }
-  .hab[aria-pressed="true"] .lampara::after { background: var(--luz); box-shadow: 0 0 18px 6px rgba(255,200,87,.8); }
-
-  .hab .nombre { position: relative; font-size: 1.6rem; font-weight: 800; letter-spacing: -.02em; text-transform: capitalize; }
-  .hab .estado { position: relative; font-weight: 600; color: var(--tenue); }
-  .hab[aria-pressed="true"] .estado { color: var(--luz); }
-  .hab .pin { position: relative; font-size: .82rem; color: var(--tenue); }
-
-  /* ---------- Controles ---------- */
-  .controles { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
-  .btn .ico { width: 18px; height: 18px; flex: none; }
-  .btn .corto { display: none; }
-  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: 12px; border: 1px solid var(--muro); background: var(--noche2); cursor: pointer; font-weight: 600; transition: background .2s, transform .1s; }
-  .btn:hover:not(:disabled) { background: #1E2A57; }
-  .btn:active:not(:disabled) { transform: translateY(1px); }
-  .btn:disabled { opacity: .45; cursor: not-allowed; }
-  .btn.principal { background: var(--luz); border-color: var(--luz); color: #1A1330; }
-  .btn.principal:hover:not(:disabled) { background: #FFD479; }
-  .btn.arduino[aria-pressed="true"] { background: var(--ok); border-color: var(--ok); color: #0B2A1F; }
-
-  /* ---------- Ajustes ---------- */
-  details.ajustes { margin-top: 28px; border: 1px solid var(--muro); border-radius: 16px; background: rgba(22,31,66,.55); }
-  details.ajustes summary { cursor: pointer; padding: 14px 18px; font-weight: 600; list-style: none; }
-  details.ajustes summary::-webkit-details-marker { display: none; }
-  details.ajustes summary::before { content: "▸"; display: inline-block; margin-right: 10px; color: var(--tenue); transition: transform .2s; }
-  details.ajustes[open] summary::before { transform: rotate(90deg); }
-  .ajustes-cuerpo { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding: 4px 18px 20px; }
-  .campo { display: block; margin-bottom: 14px; }
-  .campo > span { display: block; color: var(--tenue); font-size: .85rem; margin-bottom: 5px; }
-  input[type=text], select { width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--muro); background: #0A1028; }
-  .fila { display: flex; align-items: center; gap: 10px; }
-  .fila input[type=range] { flex: 1; accent-color: var(--luz); }
-  input[type=checkbox] { accent-color: var(--luz); width: 18px; height: 18px; flex: none; }
-  .fila.campo > span.txt-check { margin: 0; color: var(--niebla); }
-  #log { height: 190px; overflow: auto; font-family: ui-monospace, Consolas, monospace; font-size: .78rem; line-height: 1.5; background: #0A1028; border-radius: 10px; padding: 10px; }
-  .nota { color: var(--tenue); font-size: .82rem; line-height: 1.45; margin: 8px 0 0; }
-
-  @media (max-width: 860px) {
-    .pagina { padding: 16px 16px calc(118px + env(safe-area-inset-bottom)); }
-    .cabecera { margin-bottom: 14px; gap: 10px; }
-    .marca h1 { font-size: 1.8rem; }
-    .marca p { font-size: .9rem; }
-    .estados { gap: 6px; }
-    .ficha { padding: 5px 10px; font-size: .78rem; gap: 6px; }
-    .escena { grid-template-columns: 1fr; gap: 18px; }
-    .lumi { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
-    .lumi .orbe-caja { width: 108px; }
-    .lumi .burbuja { flex: 1 1 200px; min-height: 0; padding: 12px 14px; font-size: 1.05rem; }
-    .lumi .escuche, .lumi .decision, .lumi .ejemplo, .lumi .modos-caja { flex-basis: 100%; margin: 0; min-height: 0; font-size: .85rem; }
-    .lumi .escuche:empty, .lumi .decision:empty { display: none; }
-
-    /* Dock: los controles siempre al alcance del pulgar */
-    .controles {
-      position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; margin: 0;
-      display: flex; flex-wrap: nowrap; gap: 6px; justify-content: space-between;
-      padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
-      background: rgba(14,21,48,.9);
-      -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
-      border-top: 1px solid var(--muro);
-    }
-    .controles .btn { flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: center; gap: 4px; padding: 9px 2px; font-size: .74rem; border-radius: 14px; background: var(--noche2); border-color: var(--muro); color: var(--niebla); }
-    .controles .btn .ico { width: 22px; height: 22px; }
-    .controles .btn .txt { display: none; }
-    .controles .btn .corto { display: inline; }
-    .controles .btn.escucha[aria-pressed="true"] { background: var(--luz); border-color: var(--luz); color: #1A1330; }
-    .controles .btn.arduino[aria-pressed="true"] { background: var(--ok); border-color: var(--ok); color: #0B2A1F; }
-
-    .ajustes-cuerpo { grid-template-columns: 1fr; }
-    .plano { min-height: 380px; }
-    .lampara { top: 30%; width: 40px; height: 40px; }
-    .hab .nombre { font-size: 1.35rem; }
-    .hab { padding: 14px 16px; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .orbe, .orbe[data-estado] { animation: none !important; }
-    * { transition-duration: .01ms !important; }
-  }
-
-  /* ---------- Vidrio líquido (botones, fichas, dock) ---------- */
-  :root {
-    --vidrio: linear-gradient(160deg, rgba(255,255,255,.14), rgba(255,255,255,.04) 55%, rgba(255,255,255,.08));
-    --borde-vidrio: rgba(255,255,255,.20);
-    --brillo: inset 0 1px 0 rgba(255,255,255,.38), inset 0 -1px 0 rgba(255,255,255,.05), 0 8px 22px rgba(3,6,20,.38);
-  }
-  .btn, .modo, .ficha {
-    position: relative; isolation: isolate; overflow: hidden;
-    background: var(--vidrio), rgba(22,31,66,.45);
-    border-color: var(--borde-vidrio);
-    -webkit-backdrop-filter: blur(14px) saturate(1.7); backdrop-filter: blur(14px) saturate(1.7);
-    box-shadow: var(--brillo);
-  }
-  .btn::before, .modo::before {   /* destello superior, como luz sobre el vidrio */
-    content: ""; position: absolute; inset: 0 0 52% 0; z-index: -1; pointer-events: none;
-    background: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,0));
-    border-radius: inherit;
-  }
-  .btn:hover:not(:disabled), .modo:hover:not(:disabled) { background: var(--vidrio), rgba(60,80,160,.45); }
-  .btn.principal, .controles .btn.principal {
-    background: linear-gradient(165deg, rgba(255,226,150,.95), rgba(255,184,70,.82)), var(--luz);
-    border-color: rgba(255,240,200,.65); color: #20142A;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.7), inset 0 -2px 6px rgba(200,110,0,.25), 0 8px 24px rgba(255,170,50,.28);
-  }
-  .btn.principal:hover:not(:disabled) { background: linear-gradient(165deg, rgba(255,236,176,1), rgba(255,196,95,.92)), var(--luz); }
-  .btn.arduino[aria-pressed="true"], .controles .btn.arduino[aria-pressed="true"] {
-    background: linear-gradient(165deg, rgba(160,255,215,.95), rgba(80,214,160,.85)), var(--ok);
-    border-color: rgba(220,255,240,.7); color: #08241A;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 8px 24px rgba(80,220,170,.25);
-  }
-  .controles .btn.escucha[aria-pressed="true"] { background: linear-gradient(165deg, rgba(255,226,150,.95), rgba(255,184,70,.82)), var(--luz); color: #20142A; }
-  .modo[aria-pressed="true"], .modo[aria-pressed="true"]:hover:not(:disabled) {
-    background: linear-gradient(165deg, rgba(255,226,150,.95), rgba(255,184,70,.82)), var(--luz);
-    border-color: rgba(255,240,200,.65); color: #20142A;
-  }
-  .burbuja { background: var(--vidrio), rgba(22,31,66,.55); border-color: var(--borde-vidrio); box-shadow: var(--brillo);
-    -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5); }
-  details.ajustes { border-color: var(--borde-vidrio); box-shadow: var(--brillo); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
-
-  @media (max-width: 860px) {
-    /* Más compacto: que el plano completo (lavadero, cocina, cuarto y baño) quepa en pantalla */
-    .pagina { padding-top: 10px; }
-    .marca h1 { font-size: 1.6rem; }
-    .marca p { display: none; }
-    .cabecera { margin-bottom: 8px; }
-    .escena { gap: 12px; }
-    .lumi { gap: 8px 12px; }
-    .lumi .orbe-caja { width: 84px; }
-    .lumi .burbuja { font-size: .98rem; padding: 10px 12px; flex: 1 1 150px; }
-    .lumi .ejemplo { display: none; }
-    .lumi .modos-caja > span { display: none; }
-    .modo { padding: 6px 11px; font-size: .8rem; }
-    .plano { min-height: 0; height: clamp(290px, 46svh, 420px); }
-    .lampara { top: 28%; width: 34px; height: 34px; }
-    .hab { padding: 10px 12px; }
-    .hab .nombre { font-size: 1.15rem; }
-    .hab .estado, .hab .pin { font-size: .78rem; }
-    .pagina { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
-
-    /* Dock flotante de vidrio */
-    .controles {
-      left: 10px; right: 10px; bottom: calc(8px + env(safe-area-inset-bottom));
-      padding: 7px; border: 1px solid var(--borde-vidrio); border-radius: 26px;
-      background: linear-gradient(160deg, rgba(255,255,255,.16), rgba(255,255,255,.04)), rgba(14,21,48,.5);
-      -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8);
-      box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 14px 40px rgba(0,0,0,.5);
-    }
-    .controles .btn { border-radius: 19px; padding: 8px 2px; font-size: .7rem; }
-    .controles .btn .ico { width: 21px; height: 21px; }
-  }
-  @media (prefers-reduced-transparency: reduce) {
-    .btn, .modo, .ficha, .burbuja, details.ajustes, .controles { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background-color: #161F42; }
-  }
-.btn[hidden]{display:none}
-
-/* =====================================================
-   ACABADO ELEGANTE · «Atardecer en casa»
-   Capa de estilo: solo cambia el aspecto, no la lógica.
-   Serifa cálida para lo emotivo, sans limpia para lo funcional,
-   luz ámbar suave, mucho aire y movimiento lento.
-   ===================================================== */
-:root {
-  --noche:  #0B0E1A;
-  --noche2: #131728;
-  --muro:   #2A3050;
-  --niebla: #F1EBDD;
-  --tenue:  #9A9AB0;
-  --luz:    #F2C36B;
-  --luz2:   #E08E45;
-  --ok:     #8FD3B0;
-  --err:    #E59A9A;
-  --serif:  "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
-  --vidrio: linear-gradient(160deg, rgba(255,244,220,.08), rgba(255,244,220,.02) 55%, rgba(255,244,220,.05));
-  --borde-vidrio: rgba(255,236,200,.13);
-  --brillo: inset 0 1px 0 rgba(255,244,220,.16), 0 10px 30px rgba(0,0,0,.35);
-}
-body {
-  letter-spacing: .005em;
-  background:
-    radial-gradient(900px 560px at 50% 118%, rgba(242,195,107, calc(var(--amb) * .24)), transparent 68%),
-    radial-gradient(700px 420px at 12% -8%, rgba(224,142,69, calc(.06 + var(--amb) * .05)), transparent 62%),
-    radial-gradient(800px 500px at 100% 0%, rgba(90,100,170,.10), transparent 60%),
-    var(--noche);
-  background-attachment: fixed;
-}
-/* grano muy sutil: da textura de papel, quita lo «plástico» */
-body::after {
-  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .035; mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-.pagina { position: relative; z-index: 1; max-width: 1080px; padding-top: 40px; }
-
-/* Encabezado: marca serena, con una línea de luz */
-.cabecera { padding-bottom: 22px; margin-bottom: 40px; border-bottom: 1px solid rgba(255,236,200,.08); }
-.marca h1 {
-  font-family: var(--serif); font-weight: 400; font-size: 2.6rem; letter-spacing: .01em;
-  background: linear-gradient(180deg, #FFF3D6, var(--luz) 90%); -webkit-background-clip: text; background-clip: text; color: transparent;
-}
-.marca p { font-family: var(--serif); font-style: italic; font-size: 1.05rem; color: var(--tenue); }
-.ficha { font-size: .8rem; letter-spacing: .04em; border-radius: 99px; padding: 6px 14px; box-shadow: none; }
-.ficha b { font-weight: 600; color: var(--niebla); }
-.ficha i { box-shadow: 0 0 8px currentColor; }
-.ficha.ok i { color: var(--ok); } .ficha.espera i { color: var(--luz); }
-
-/* Lumi: un orbe como una lámpara de papel, que respira despacio */
-.escena { gap: 56px; grid-template-columns: minmax(280px, 340px) 1fr; }
-.lumi { gap: 22px; }
-.orbe {
-  background: radial-gradient(circle at 38% 32%, #FFF8E6 0%, #F7D58A 40%, var(--luz2) 100%);
-  box-shadow: 0 0 80px rgba(242,195,107,.40), 0 0 200px rgba(224,142,69,.18);
-}
-.orbe[data-estado="escucha"] { animation-duration: 5.5s; }
-.anillo .pista { stroke: rgba(255,236,200,.12); stroke-width: 2; opacity: 1; }
-.anillo .prog { stroke-width: 2.5; stroke-linecap: round; }
-.anillo .marca { stroke-width: 2; opacity: .8; }
-.burbuja {
-  font-family: var(--serif); font-weight: 400; font-size: 1.35rem; line-height: 1.45; letter-spacing: 0;
-  padding: 22px 24px; border-radius: 6px 26px 26px 26px;
-  background: var(--vidrio), rgba(19,23,40,.6); border-color: var(--borde-vidrio);
-}
-.escuche { font-size: .88rem; }
-.decision { color: var(--luz); font-size: .88rem; }
-.ejemplo { font-size: .88rem; line-height: 1.65; }
-.ejemplo q { font-family: var(--serif); font-style: italic; color: var(--niebla); }
-.modos-caja > span { text-transform: uppercase; letter-spacing: .14em; font-size: .68rem; }
-.modo { font-weight: 500; font-size: .82rem; padding: 8px 14px; }
-
-/* Plano: la casa vista como maqueta, con luz que se derrama */
-.plano {
-  gap: 10px; padding: 10px; background: rgba(255,236,200,.06);
-  border: 1px solid rgba(255,236,200,.10); border-radius: 30px; min-height: 440px;
-  box-shadow: 0 30px 80px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,244,220,.08);
-}
-.hab { background: linear-gradient(180deg, #10142A, #0B0E1E); transition: background .8s ease, box-shadow .8s ease; padding: 22px 24px; }
-.hab[data-hab="sala"]   { border-radius: 22px 6px 6px 22px; }
-.hab[data-hab="cocina"] { border-radius: 6px 22px 6px 6px; }
-.hab[data-hab="cuarto"] { border-radius: 6px; }
-.hab[data-hab="bano"]   { border-radius: 6px 6px 22px 6px; }
-.hab:hover { background: linear-gradient(180deg, #161B36, #0E1226); }
-.hab[aria-pressed="true"] {
-  background: radial-gradient(circle at 50% 38%, rgba(242,195,107,.30), rgba(224,142,69,.08) 62%, #0B0E1E 100%);
-  box-shadow: inset 0 0 60px rgba(242,195,107,.10);
-}
-.lampara { border-color: rgba(255,236,200,.18); }
-.lampara::after { background: rgba(255,236,200,.18); }
-.hab[aria-pressed="true"] .lampara { box-shadow: 0 0 110px 44px rgba(242,195,107,.34); }
-.hab .nombre { font-family: var(--serif); font-weight: 400; font-size: 1.9rem; letter-spacing: .005em; }
-.hab .estado { font-size: .85rem; letter-spacing: .12em; text-transform: uppercase; font-weight: 500; }
-.hab .pin { font-size: .74rem; letter-spacing: .06em; opacity: .75; }
-
-/* Controles: discretos, con un solo gesto dorado */
-.controles { margin-top: 40px; gap: 12px; justify-content: center; }
-.btn { font-weight: 500; letter-spacing: .03em; padding: 12px 22px; border-radius: 99px; }
-.btn.principal, .controles .btn.principal {
-  background: var(--vidrio), rgba(19,23,40,.5); color: var(--niebla);
-  border-color: rgba(242,195,107,.35);
-  box-shadow: var(--brillo);
-}
-.btn.principal:hover:not(:disabled) { background: var(--vidrio), rgba(242,195,107,.14); border-color: rgba(242,195,107,.6); }
-.btn.escucha.principal[aria-pressed="true"], .controles .btn.escucha[aria-pressed="true"] {
-  background: linear-gradient(165deg, #F7D58A, #E7A24F); color: #1B1426; border-color: rgba(255,240,200,.6);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 10px 34px rgba(242,170,70,.30);
-}
-.btn.arduino[aria-pressed="true"], .controles .btn.arduino[aria-pressed="true"] {
-  background: linear-gradient(165deg, #A9E2C3, #6FBF98); color: #0B2419; border-color: rgba(220,255,240,.6);
-}
-.modo[aria-pressed="true"], .modo[aria-pressed="true"]:hover:not(:disabled) {
-  background: linear-gradient(165deg, #F7D58A, #E7A24F); color: #1B1426; border-color: rgba(255,240,200,.6);
-}
-
-/* Ajustes: tranquilos, al fondo */
-details.ajustes { margin-top: 44px; border-radius: 22px; background: rgba(19,23,40,.5); }
-details.ajustes summary { font-weight: 500; letter-spacing: .04em; color: var(--tenue); padding: 16px 22px; }
-details.ajustes[open] summary { color: var(--niebla); }
-#log { background: #080B16; border: 1px solid rgba(255,236,200,.06); }
-input[type=text], select { background: #0A0D1B; border-color: rgba(255,236,200,.14); border-radius: 12px; }
-
-/* Orbe en duda: no entendí / no estoy segura */
-.orbe[data-estado="duda"] { animation: duda .5s ease-in-out 2; filter: saturate(.7) hue-rotate(-18deg); }
-@keyframes duda { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
-.hab .estado small { text-transform: none; letter-spacing: .02em; font-weight: 400; opacity: .8; }
-.ficha.red-off i { background: var(--err); }
-
-/* Paneles nuevos: ayuda, historial y pruebas */
-details.panel { margin-top: 18px; border: 1px solid var(--borde-vidrio); border-radius: 22px; background: rgba(19,23,40,.5); }
-details.panel summary { cursor: pointer; padding: 16px 22px; font-weight: 500; letter-spacing: .04em; color: var(--tenue); list-style: none; }
-details.panel summary::-webkit-details-marker { display: none; }
-details.panel summary::before { content: "▸"; display: inline-block; margin-right: 10px; transition: transform .2s; }
-details.panel[open] summary { color: var(--niebla); }
-details.panel[open] summary::before { transform: rotate(90deg); }
-.panel-cuerpo { padding: 2px 22px 20px; font-size: .92rem; line-height: 1.55; color: var(--niebla); }
-.panel-cuerpo ol { margin: 0 0 10px; padding-left: 20px; }
-.panel-cuerpo q { font-family: var(--serif); font-style: italic; quotes: "«" "»"; }
-table.tabla { width: 100%; border-collapse: collapse; font-size: .82rem; margin-top: 10px; }
-table.tabla th, table.tabla td { text-align: left; padding: 6px 8px; border-bottom: 1px solid rgba(255,236,200,.08); }
-table.tabla th { color: var(--tenue); font-weight: 500; }
-.res-ok { color: var(--ok); } .res-mal { color: var(--err); } .res-med { color: var(--luz); }
-.fila-prueba { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
-.btn.chico { padding: 7px 14px; font-size: .82rem; }
-
-/* Aparición suave al abrir la página */
-@keyframes aparece { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-.cabecera, .lumi, .plano, .controles, details.ajustes { animation: aparece .9s cubic-bezier(.2,.7,.2,1) both; }
-.lumi { animation-delay: .1s; } .plano { animation-delay: .2s; } .controles { animation-delay: .3s; } details.ajustes { animation-delay: .4s; }
-
-@media (max-width: 860px) {
-  .pagina { padding-top: 18px; }
-  .cabecera { margin-bottom: 14px; padding-bottom: 12px; }
-  .marca h1 { font-size: 1.9rem; }
-  .escena { gap: 14px; grid-template-columns: 1fr; }
-  .lumi .burbuja { font-size: 1.05rem; padding: 14px 16px; border-radius: 6px 20px 20px 20px; }
-  .plano { border-radius: 24px; padding: 8px; gap: 8px; min-height: 0; }
-  .hab .nombre { font-size: 1.3rem; }
-  .hab .estado { font-size: .7rem; }
-  .hab .pin { display: none; }
-  .lampara { top: 27%; width: 30px; height: 30px; }
-  .controles { justify-content: space-between; margin-top: 0; animation: none; }
-  .controles .btn { border-radius: 19px; padding: 8px 2px; letter-spacing: 0; }
-  .controles .btn.principal { border-color: var(--borde-vidrio); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .cabecera, .lumi, .plano, .controles, details.ajustes { animation: none !important; }
-}
-</style>
+  <link rel="stylesheet" href="./css/tokens.css">
+  <link rel="stylesheet" href="./css/layout.css">
+  <link rel="stylesheet" href="./css/components.css">
 </head>
 <body>
-<div class="pagina">
+  <!-- Fondo ambiental reactivo a las luces encendidas -->
+  <div class="ambient-canvas" aria-hidden="true">
+    <div class="ambient-warm-layer"></div>
+  </div>
 
-  <header class="cabecera">
-    <div class="marca">
-      <h1>Lumi</h1>
-      <p>La luz de tu casa, a tu voz</p>
-    </div>
-    <div class="estados" aria-live="polite">
-      <span class="ficha" id="fichaArduino"><i></i><b>Arduino</b> <span id="txtArduino">sin conectar</span></span>
-      <span class="ficha" id="fichaVoz"><i></i><b>Voz</b> <span id="txtVoz">sin activar</span></span>
-      <span class="ficha ok" id="fichaRed"><i></i><b>Internet</b> <span id="txtRed">sí</span></span>
-    </div>
-  </header>
-
-  <p class="aviso" id="aviso" hidden>
-    Abriste la página como archivo suelto. El modo <b>Vosk</b> necesita abrirla desde un servidor local:
-    en VS Code, clic derecho sobre <code>index.html</code> → <b>Open with Live Server</b>. El modo «Navegador» sí funciona así.
-  </p>
-
-  <main>
-    <div class="escena">
-      <section class="lumi" aria-label="Lumi">
-        <div class="orbe-caja" aria-hidden="true">
-          <svg class="anillo" id="anillo" viewBox="0 0 176 176">
-            <circle class="pista" cx="88" cy="88" r="80"/>
-            <circle class="prog" id="prog" cx="88" cy="88" r="80" transform="rotate(-90 88 88)"/>
-            <g id="marca" transform="rotate(252 88 88)"><line class="marca" x1="88" y1="1" x2="88" y2="14"/></g>
+  <div class="app-shell">
+    <!-- Top Bar · Status Dock -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.7.5 1 1.3 1 2.3h6c0-1 .3-1.8 1-2.3A7 7 0 0 0 12 2Z"/>
           </svg>
-          <div class="orbe" id="orbe" data-estado="reposo"></div>
         </div>
-        <p class="burbuja" id="burbuja" aria-live="polite">Hola, soy Lumi. Conecta el Arduino, actívame y dime qué luz quieres encender.</p>
-        <p class="escuche" id="escuche"></p>
-        <p class="decision" id="decision" aria-live="polite"></p>
-        <div class="modos-caja">
-          <span id="etModos">Cómo me escuchas</span>
-          <div class="modos" role="group" aria-labelledby="etModos">
-            <button class="modo" type="button" data-modo="vosk" aria-pressed="true">Sin internet (Vosk)</button>
-            <button class="modo" type="button" data-modo="web" aria-pressed="false">Navegador (con internet)</button>
+        <div class="brand-text">
+          <span class="brand-title">Lumi <span class="brand-badge">2.0 Pro</span></span>
+          <span class="brand-sub">Iluminación inteligente por voz</span>
+        </div>
+      </div>
+
+      <div class="topbar-center">
+        <span id="pillHardware" class="status-pill" data-tone="sim" title="Estado de conexión con Arduino">
+          <span class="status-dot"></span>
+          <span id="txtHardware">Modo Simulación</span>
+        </span>
+        <span id="pillNet" class="status-pill" data-tone="ok" title="Conectividad de red">
+          <span class="status-dot"></span>
+          <span id="txtNet">En línea</span>
+        </span>
+        <button id="btnUsb" class="btn btn-hw" type="button" aria-pressed="false">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v14m0 0-3-3m3 3 3-3M6 12v2a6 6 0 0 0 12 0v-2"/></svg>
+          <span class="btn-label">USB</span>
+        </button>
+        <button id="btnBle" class="btn btn-hw" type="button" aria-pressed="false">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg>
+          <span class="btn-label">Bluetooth</span>
+        </button>
+      </div>
+
+      <nav class="topbar-actions" aria-label="Paneles secundarios">
+        <button class="btn-icon" type="button" data-open-drawer="history" aria-label="Abrir historial">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <span class="btn-icon-label">Historial</span>
+        </button>
+        <button class="btn-icon" type="button" data-open-drawer="tests" aria-label="Abrir modo de pruebas">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6.5L4.5 19a1.5 1.5 0 0 0 1.3 2.2h12.4a1.5 1.5 0 0 0 1.3-2.2L14 9.5V3"/></svg>
+          <span class="btn-icon-label">Pruebas</span>
+        </button>
+        <button class="btn-icon" type="button" data-open-drawer="settings" aria-label="Abrir ajustes">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+          <span class="btn-icon-label">Ajustes</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- Aviso si se abre como file:// -->
+    <div id="fileNotice" class="notice-banner" role="alert" hidden>
+      <strong>Abre Lumi con un servidor local (Live Server, Netlify o GitHub Pages):</strong>
+      los módulos ES, AudioWorklet y Vosk offline no funcionan al abrir el archivo directo (<code>file://</code>).
+    </div>
+
+    <!-- Workspace Principal -->
+    <main class="workspace">
+      <!-- Columna 1: Asistente Lumi & Orbe Vivo -->
+      <section class="panel assistant-panel" aria-label="Asistente de voz Lumi">
+        <div class="panel-header">
+          <div>
+            <h1 class="panel-title">Asistente Lumi</h1>
+            <p id="txtVoiceState" class="panel-subtitle">En espera · Listo para escuchar</p>
+          </div>
+          <span id="pillVoice" class="status-pill" data-tone="">
+            <span class="status-dot"></span>
+            <span id="txtVoiceBadge">Inactivo</span>
+          </span>
+        </div>
+
+        <!-- Selector rápido de motor -->
+        <div class="segmented" role="group" aria-label="Motor de reconocimiento de voz">
+          <button class="segmented-btn" type="button" data-mode="vosk" aria-pressed="true">Offline · Vosk</button>
+          <button class="segmented-btn" type="button" data-mode="web" aria-pressed="false">Navegador</button>
+        </div>
+
+        <!-- Orbe Vivo reactivo -->
+        <div id="orbStage" class="orb-stage" data-state="idle">
+          <svg id="orbRing" class="orb-ring-svg" viewBox="0 0 200 200" aria-hidden="true">
+            <circle class="orb-ring-track" cx="100" cy="100" r="90"></circle>
+            <circle id="orbRingProgress" class="orb-ring-progress" cx="100" cy="100" r="90"></circle>
+            <line id="orbRingMark" class="orb-ring-mark" x1="100" y1="4" x2="100" y2="17"></line>
+          </svg>
+          <div id="orbHalo" class="orb-halo" aria-hidden="true"></div>
+          <button id="btnOrb" class="orb-button" type="button" aria-pressed="false" aria-label="Activar o pausar escucha de Lumi">
+            <span class="orb-core-sheen" aria-hidden="true"></span>
+            <svg class="orb-icon" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="2" width="6" height="12" rx="3"/>
+              <path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Diálogo y Transcripción -->
+        <div class="assistant-copy">
+          <p id="lumiBubble" class="lumi-bubble" aria-live="polite">
+            Hola, soy Lumi. Toca el orbe y dime qué luz quieres encender.
+          </p>
+          <div class="transcript-box" aria-live="polite">
+            <span id="txtTranscript" class="transcript-live">Di «Oye Lumi, enciende la cocina»</span>
+            <span id="txtDecision" class="transcript-meta">Sin órdenes recientes</span>
           </div>
         </div>
-        <p class="ejemplo" id="ejemplo"></p>
+
+        <div class="assistant-cta">
+          <button id="btnListen" class="btn btn-primary btn-listen-main" type="button" aria-pressed="false">
+            Activar a Lumi
+          </button>
+          <p id="txtExamples" class="hint-line">
+            Prueba: <q>Oye Lumi, apaga el cuarto en 15 segundos</q> o <q>Oye Lumi, modo noche</q>.
+          </p>
+        </div>
       </section>
 
-      <section aria-label="Plano de la casa">
-        <div class="plano" id="plano"></div>
+      <!-- Columna 2: Plano Interactivo de la Casa + Escenas -->
+      <section class="panel home-panel" aria-label="Plano de iluminación de la casa">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Plano de la Casa</h2>
+            <p id="txtHomeSummary" class="panel-subtitle">0 de 4 luces encendidas · Toca una zona para alternar</p>
+          </div>
+          <div class="btn-row">
+            <button id="btnRefreshState" class="btn-icon" type="button" title="Consultar estado real al Arduino (?)" hidden>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>
+              <span>Sincronizar</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Plano interactivo 4 zonas -->
+        <div class="floorplan-wrap">
+          <div id="floorplanGrid" class="floorplan-grid">
+            <!-- Renderizado dinámicamente por ui.js desde config.js -->
+          </div>
+        </div>
+
+        <!-- Escenas rápidas -->
+        <div class="scenes-section">
+          <span class="section-label">Escenas rápidas</span>
+          <div id="scenesGrid" class="scenes-grid">
+            <!-- Renderizado dinámicamente por ui.js desde config.js -->
+          </div>
+        </div>
       </section>
-    </div>
+    </main>
+  </div>
 
-    <div class="controles">
-      <button class="btn principal arduino" id="btnArduino" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0V8zM12 18v4"/></svg><span class="txt">Conectar Arduino</span><span class="corto">Arduino</span></button>
-      <button class="btn principal arduino" id="btnBT" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5l11 11L12 23V1l5.5 5.5-11 11"/></svg><span class="txt">Conectar Bluetooth</span><span class="corto">Bluetooth</span></button>
-      <button class="btn principal escucha" id="btnEscuchar" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3zM19 11a7 7 0 0 1-14 0M12 18v4"/></svg><span class="txt">Activar a Lumi</span><span class="corto">Escuchar</span></button>
-      <button class="btn" id="btnOn"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="txt">Encender todas</span><span class="corto">Encender</span></button>
-      <button class="btn" id="btnOff"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span class="txt">Apagar todas</span><span class="corto">Apagar</span></button>
-    </div>
+  <!-- Dock inferior móvil -->
+  <nav class="mobile-dock" aria-label="Navegación móvil">
+    <button class="dock-btn" type="button" data-open-drawer="history">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      <span>Historial</span>
+    </button>
+    <button class="dock-btn" type="button" data-open-drawer="tests">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6.5L4.5 19a1.5 1.5 0 0 0 1.3 2.2h12.4a1.5 1.5 0 0 0 1.3-2.2L14 9.5V3"/></svg>
+      <span>Pruebas</span>
+    </button>
+    <button id="btnDockMic" class="dock-mic-btn" type="button" aria-pressed="false" aria-label="Activar o pausar Lumi">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3"/></svg>
+    </button>
+    <button id="btnDockBle" class="dock-btn" type="button">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg>
+      <span>BLE</span>
+    </button>
+    <button class="dock-btn" type="button" data-open-drawer="settings">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+      <span>Ajustes</span>
+    </button>
+  </nav>
 
-    <details class="panel" id="ayuda">
-      <summary>Cómo usar a Lumi</summary>
-      <div class="panel-cuerpo">
-        <ol>
-          <li>Conecta el Arduino: <b>Arduino</b> (cable USB) o <b>Bluetooth</b> (módulo HM-10, Chrome en Android). Verás el estado real de cada luz en el plano.</li>
-          <li>Elige cómo te escucha: <b>Sin internet (Vosk)</b> o <b>Navegador</b> (necesita internet).</li>
-          <li>Pulsa <b>Activar a Lumi</b> y permite el micrófono.</li>
-          <li>Habla: <q>Oye Lumi, enciende la cocina</q>, <q>Oye, apaga el lavadero</q>, <q>Oye Lumi, apaga todo</q>.</li>
-        </ol>
-        <p class="nota">Los botones del plano y del dock siempre funcionan, aunque la voz falle. Si el anillo no llega a la marca blanca, Lumi no ejecuta la orden: repítela más despacio o baja la confianza mínima en Ajustes.</p>
+  <!-- Backdrop compartido para Drawers -->
+  <div id="drawerBackdrop" class="drawer-backdrop" aria-hidden="true"></div>
+
+  <!-- Drawer 1: Ajustes -->
+  <aside id="drawer-settings" class="drawer" role="dialog" aria-modal="true" aria-labelledby="title-settings" hidden>
+    <div class="drawer-header">
+      <h2 id="title-settings" class="drawer-title">Ajustes de Lumi</h2>
+      <button class="btn-close" type="button" data-close-drawer aria-label="Cerrar ajustes">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div class="settings-group">
+        <h3 class="settings-group-title">Reconocimiento de Voz</h3>
+
+        <div class="field-col">
+          <div class="field-row">
+            <label class="field-label" for="rngThreshold">Confianza mínima (<span id="txtThreshold" class="tabular">70%</span>)</label>
+          </div>
+          <input id="rngThreshold" class="range" type="range" min="30" max="95" step="5" value="70">
+          <p class="field-help">Se recuerda de forma independiente para Vosk y Navegador.</p>
+        </div>
+
+        <div class="field-row">
+          <div>
+            <label class="field-label" for="chkWake">Exigir palabra de activación</label>
+            <p class="field-help">Requiere decir «Oye Lumi» o «Oye» antes de la orden.</p>
+          </div>
+          <label class="toggle">
+            <input id="chkWake" type="checkbox" checked>
+            <span class="toggle-track"></span>
+          </label>
+        </div>
+
+        <div class="field-row" data-mode-only="vosk">
+          <div>
+            <label class="field-label" for="chkGrammar">Gramática cerrada (Vosk)</label>
+            <p class="field-help">Más rápida y precisa: incluye zonas, escenas y temporizadores frecuentes.</p>
+          </div>
+          <label class="toggle">
+            <input id="chkGrammar" type="checkbox" checked>
+            <span class="toggle-track"></span>
+          </label>
+        </div>
+
+        <div class="field-row" data-mode-only="vosk">
+          <div>
+            <label class="field-label" for="chkLumiVocab">«Lumi» está en el vocabulario</label>
+            <p class="field-help">Actívalo solo si tu modelo Vosk reconoce la palabra «Lumi» sin «Oye».</p>
+          </div>
+          <label class="toggle">
+            <input id="chkLumiVocab" type="checkbox">
+            <span class="toggle-track"></span>
+          </label>
+        </div>
+
+        <div class="field-col" data-mode-only="vosk">
+          <label class="field-label" for="inpVoskUrl">Ruta del modelo Vosk (.tar.gz)</label>
+          <input id="inpVoskUrl" class="input" type="text" value="./modelo-vosk/modelo-es.tar.gz">
+        </div>
+
+        <div class="field-col" data-mode-only="web">
+          <label class="field-label" for="selLang">Idioma (Web Speech API)</label>
+          <select id="selLang" class="select">
+            <option value="es-CO">Español (Colombia)</option>
+            <option value="es-MX">Español (México)</option>
+            <option value="es-ES">Español (España)</option>
+            <option value="es-AR">Español (Argentina)</option>
+            <option value="es-US">Español (EE. UU.)</option>
+          </select>
+        </div>
       </div>
-    </details>
 
-    <details class="panel" id="panelHistorial">
-      <summary>Últimas órdenes</summary>
-      <div class="panel-cuerpo">
-        <table class="tabla" aria-label="Últimas órdenes">
-          <thead><tr><th>Hora</th><th>Origen</th><th>Orden</th><th>Resultado</th></tr></thead>
-          <tbody id="histCuerpo"></tbody>
+      <div class="settings-group">
+        <h3 class="settings-group-title">Voz de Lumi (TTS) y Respuesta</h3>
+
+        <div class="field-row">
+          <div>
+            <label class="field-label" for="chkSpeak">Responder en voz alta</label>
+            <p class="field-help">Lumi silencia su micrófono mientras habla para evitar eco.</p>
+          </div>
+          <label class="toggle">
+            <input id="chkSpeak" type="checkbox" checked>
+            <span class="toggle-track"></span>
+          </label>
+        </div>
+
+        <div class="field-col">
+          <label class="field-label" for="selTtsVoice">Voz elegida</label>
+          <select id="selTtsVoice" class="select"></select>
+        </div>
+
+        <div class="btn-row">
+          <button id="btnTestVoice" class="btn" type="button">Probar voz</button>
+        </div>
+
+        <div class="field-row">
+          <div>
+            <label class="field-label" for="chkHaptics">Vibración háptica (móvil)</label>
+            <p class="field-help">Feedback táctil sutil al alternar luces o ejecutar escenas.</p>
+          </div>
+          <label class="toggle">
+            <input id="chkHaptics" type="checkbox" checked>
+            <span class="toggle-track"></span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Drawer 2: Historial y Registro Técnico -->
+  <aside id="drawer-history" class="drawer drawer-wide" role="dialog" aria-modal="true" aria-labelledby="title-history" hidden>
+    <div class="drawer-header">
+      <h2 id="title-history" class="drawer-title">Historial de Órdenes</h2>
+      <button class="btn-close" type="button" data-close-drawer aria-label="Cerrar historial">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Hora</th>
+              <th>Origen</th>
+              <th>Orden</th>
+              <th>Resultado</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
         </table>
-        <p class="nota" id="histVacio">Aún no hay órdenes.</p>
+        <div id="historyEmpty" class="empty-state">Aún no se han ejecutado órdenes en esta sesión.</div>
       </div>
-    </details>
 
-    <details class="panel" id="panelPruebas">
-      <summary>Modo de pruebas (para el informe)</summary>
-      <div class="panel-cuerpo">
-        <p class="nota" style="margin-top:0">Elige la orden que vas a decir y actívalo. Cada intento de voz cuenta como acierto si Lumi entendió justo esa orden, y como fallo si entendió otra, no llegó a la confianza mínima o no reconoció nada. Espera unos 3 segundos entre intentos (Lumi ignora la misma orden repetida antes de 2 s). Los resultados quedan guardados por modo de voz y por condición. Además se mide la <b>latencia</b> (ms desde que Lumi entiende la orden hasta que el Arduino confirma) y la <b>estabilidad de la conexión</b> (USB o Bluetooth), tanto con voz como con los botones.</p>
-        <div class="fila-prueba">
-          <label class="fila"><input type="checkbox" id="chkPrueba"><span class="txt-check">Activar modo de pruebas</span></label>
-          <select id="selObjetivo" aria-label="Orden que voy a probar"></select>
-          <select id="selRuido" aria-label="Condición acústica">
+      <div class="settings-group">
+        <div class="field-row">
+          <h3 class="settings-group-title">Registro técnico</h3>
+          <button id="btnClearLog" class="btn" type="button">Limpiar</button>
+        </div>
+        <pre id="consoleBox" class="console-box" aria-live="off"></pre>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Drawer 3: Modo de Pruebas y CSV -->
+  <aside id="drawer-tests" class="drawer drawer-wide" role="dialog" aria-modal="true" aria-labelledby="title-tests" hidden>
+    <div class="drawer-header">
+      <h2 id="title-tests" class="drawer-title">Laboratorio de Pruebas</h2>
+      <button class="btn-close" type="button" data-close-drawer aria-label="Cerrar pruebas">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div class="settings-group">
+        <div class="field-row">
+          <div>
+            <label class="field-label" for="chkTestMode">Activar registro de pruebas</label>
+            <p class="field-help">Mide aciertos por voz y latencia real de confirmación USB/BLE.</p>
+          </div>
+          <label class="toggle">
+            <input id="chkTestMode" type="checkbox">
+            <span class="toggle-track"></span>
+          </label>
+        </div>
+
+        <div class="field-col">
+          <label class="field-label" for="selTestTarget">Orden objetivo</label>
+          <select id="selTestTarget" class="select"></select>
+        </div>
+
+        <div class="field-col">
+          <label class="field-label" for="selTestNoise">Condición acústica</label>
+          <select id="selTestNoise" class="select">
             <option value="silencio">Silencio</option>
             <option value="ruido">Con ruido</option>
           </select>
-          <button class="btn chico" id="btnCsv" type="button">CSV de voz</button>
-          <button class="btn chico" id="btnCsvConexion" type="button">CSV de conexión</button>
-          <button class="btn chico" id="btnBorrarPruebas" type="button">Borrar resultados</button>
         </div>
-        <table class="tabla" aria-label="Resultados de pruebas">
-          <thead><tr><th>Modo</th><th>Condición</th><th>Orden</th><th>Intentos</th><th>Aciertos</th><th>% acierto</th><th>Latencia prom. (ms)</th></tr></thead>
-          <tbody id="pruebaCuerpo"></tbody>
-        </table>
-        <table class="tabla" aria-label="Estabilidad de la conexión">
-          <thead><tr><th>Conexión</th><th>Órdenes enviadas</th><th>Confirmadas</th><th>% confirmadas</th><th>Latencia prom. (ms)</th><th>Máx. (ms)</th></tr></thead>
-          <tbody id="conexCuerpo"></tbody>
-        </table>
-      </div>
-    </details>
 
-    <details class="ajustes">
-      <summary>Ajustes y registro</summary>
-      <div class="ajustes-cuerpo">
-        <div>
-          <div class="campo" data-modos="vosk web">
-            <span>Confianza mínima para aceptar una orden</span>
-            <div class="fila"><input type="range" id="umbral" min="30" max="99" value="70" aria-label="Confianza mínima"><b id="umbralTxt">70%</b></div>
-          </div>
-
-          <label class="fila campo" data-modos="vosk web">
-            <input type="checkbox" id="chkWake">
-            <span class="txt-check">Exigir la palabra de activación («Oye Lumi» o «Lumi») antes de la orden</span>
-          </label>
-
-          <label class="fila campo" data-modos="vosk">
-            <input type="checkbox" id="chkGram" checked>
-            <span class="txt-check">Usar lista cerrada de frases (más exacto y más rápido)</span>
-          </label>
-          <label class="fila campo" data-modos="vosk">
-            <input type="checkbox" id="chkLumi">
-            <span class="txt-check">El modelo conoce la palabra «Lumi» (búscala en graph/words.txt dentro del modelo)</span>
-          </label>
-          <label class="campo" data-modos="vosk">
-            <span>Modelo de Vosk (archivo .tar.gz dentro de la carpeta de la página)</span>
-            <input type="text" id="urlVosk" value="modelo-vosk/modelo-es.tar.gz">
-          </label>
-
-
-          <div class="campo" data-modos="web">
-            <span>Idioma / Acento de reconocimiento</span>
-            <select id="selIdioma">
-              <option value="es-CO" selected>Español (Colombia)</option>
-              <option value="es-MX">Español (México / Latinoamérica)</option>
-              <option value="es-ES">Español (España)</option>
-            </select>
-          </div>
-
-          <label class="fila campo"><input type="checkbox" id="chkVoz" checked><span class="txt-check">Lumi responde en voz alta</span></label>
-          <div class="campo">
-            <span>Voz de Lumi (sin internet funcionan las voces instaladas en tu equipo)</span>
-            <div class="fila"><select id="selVoz" aria-label="Voz de Lumi"></select><button class="btn" id="btnProbarVoz" type="button">Probar</button></div>
-          </div>
-
-          <p class="nota" id="nota"></p>
-        </div>
-        <div>
-          <div class="campo"><span>Registro</span><div id="log"></div></div>
+        <div class="btn-row">
+          <button id="btnCsvVoice" class="btn btn-warm" type="button">Exportar CSV Voz</button>
+          <button id="btnCsvConn" class="btn btn-warm" type="button">Exportar CSV Conexión</button>
+          <button id="btnResetTests" class="btn btn-danger" type="button">Borrar datos</button>
         </div>
       </div>
-    </details>
-  </main>
-</div>
 
-<script>
-const $ = id => document.getElementById(id);
-// Cambia el texto largo (escritorio) y el corto (dock del celular) de un botón, y su estado activo
-function etiquetaBtn(id, largo, corto, activo) {
-  const b = document.getElementById(id);
-  b.querySelector('.txt').textContent = largo;
-  b.querySelector('.corto').textContent = corto;
-  b.setAttribute('aria-pressed', activo ? 'true' : 'false');
-}
-const log = msg => {
-  const d = document.createElement('div');
-  d.textContent = new Date().toLocaleTimeString() + '  ' + msg;
-  $('log').prepend(d);
-};
-function conTiempo(promesa, ms, mensaje) {
-  return Promise.race([promesa, new Promise((_, rej) => setTimeout(() => rej(new Error(mensaje)), ms))]);
-}
+      <div class="field-col">
+        <span class="section-label">Precisión de Voz</span>
+        <div class="table-wrap">
+          <table class="data-table tabular">
+            <thead>
+              <tr>
+                <th>Modo</th>
+                <th>Condición</th>
+                <th>Orden</th>
+                <th>Int.</th>
+                <th>OK</th>
+                <th>%</th>
+                <th>Lat. ms</th>
+              </tr>
+            </thead>
+            <tbody id="testVoiceBody"></tbody>
+          </table>
+          <div id="testVoiceEmpty" class="empty-state">Sin mediciones de voz todavía.</div>
+        </div>
+      </div>
 
-/* =====================================================
-   LIBRERÍAS: primero las locales (carpeta lib/), y solo si
-   no existen se intenta la copia en internet.
-   ===================================================== */
-const LIBS = {
-  vosk: ['lib/vosk.js', 'https://cdn.jsdelivr.net/npm/vosk-browser@0.0.8/dist/vosk.js']
-};
-const scriptsCargados = {};
-function cargarScript(rutas) {
-  const clave = rutas[0];
-  if (scriptsCargados[clave]) return scriptsCargados[clave];
-  scriptsCargados[clave] = new Promise((ok, mal) => {
-    let i = 0;
-    const probar = () => {
-      if (i >= rutas.length) {
-        delete scriptsCargados[clave];
-        mal(new Error('No pude cargar «' + rutas[0] + '». Revisa que la carpeta lib/ esté junto al index.html.'));
-        return;
-      }
-      const s = document.createElement('script');
-      s.src = rutas[i++];
-      s.onload = () => { log('Librería cargada: ' + rutas[i - 1]); ok(); };
-      s.onerror = () => { s.remove(); probar(); };
-      document.head.appendChild(s);
-    };
-    probar();
-  });
-  return scriptsCargados[clave];
-}
+      <div class="field-col">
+        <span class="section-label">Estabilidad de Conexión (Arduino)</span>
+        <div class="table-wrap">
+          <table class="data-table tabular">
+            <thead>
+              <tr>
+                <th>Canal</th>
+                <th>Órdenes</th>
+                <th>Confirm.</th>
+                <th>%</th>
+                <th>Prom. ms</th>
+                <th>Máx. ms</th>
+              </tr>
+            </thead>
+            <tbody id="testConnBody"></tbody>
+          </table>
+          <div id="testConnEmpty" class="empty-state">Sin mediciones de conexión todavía.</div>
+        </div>
+      </div>
+    </div>
+  </aside>
 
-/* =====================================================
-   HABITACIONES  (letra para encender / apagar en el Arduino)
-   Para agregar una: añade una línea aquí, un pin en el .ino
-   y su nombre en las frases de voz.
-   ===================================================== */
-const HABITACIONES = {
-  sala:   { on: 'S', off: 's', pin: 'D4', articulo: 'el lavadero', nombre: 'Lavadero' },   // «sala» es el identificador interno (letra S, pin D4); en pantalla y en voz es el lavadero
-  cocina: { on: 'C', off: 'c', pin: 'D5', articulo: 'la cocina' },
-  cuarto: { on: 'Q', off: 'q', pin: 'D6', articulo: 'el cuarto' },
-  bano:   { on: 'B', off: 'b', pin: 'D7', articulo: 'el baño', nombre: 'Baño' }
-};
-const estadoLuz = { sala: false, cocina: false, cuarto: false, bano: false };
+  <!-- Toast de notificaciones rápidas -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-function crearPlano() {
-  $('plano').innerHTML = '';
-  Object.keys(HABITACIONES).forEach(h => {
-    const b = document.createElement('button');
-    b.className = 'hab';
-    b.dataset.hab = h;
-    b.setAttribute('aria-pressed', 'false');
-    b.innerHTML =
-      '<span class="lampara" aria-hidden="true"></span>' +
-      '<span class="nombre">' + (HABITACIONES[h].nombre || h) + '</span>' +
-      '<span class="estado" id="e-' + h + '">Apagada</span>' +
-      '<span class="pin">LED en ' + HABITACIONES[h].pin + '</span>';
-    b.onclick = () => ordenManual(!estadoLuz[h], h);   // botón: sin respuesta de Lumi
-    $('plano').appendChild(b);
-  });
-}
-crearPlano();
-
-// nota: '' = confirmado por el Arduino · 'esperando' · 'simulada' (Arduino no conectado)
-function pintarLuz(hab, on, nota) {
-  const lista = hab === 'todas' ? Object.keys(HABITACIONES) : [hab];
-  lista.forEach(h => {
-    estadoLuz[h] = on;
-    const btn = document.querySelector('.hab[data-hab="' + h + '"]');
-    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    const nombre = HABITACIONES[h].nombre || h;
-    btn.setAttribute('aria-label', nombre + ': ' + (on ? 'encendida' : 'apagada') + (nota ? ' (' + nota + ')' : '') + '. Pulsa para ' + (on ? 'apagar' : 'encender') + '.');
-    $('e-' + h).innerHTML = (on ? 'Encendida' : 'Apagada') + (nota ? ' <small>· ' + nota + '</small>' : '');
-  });
-  const n = Object.values(estadoLuz).filter(Boolean).length;
-  document.body.style.setProperty('--amb', n / Object.keys(HABITACIONES).length);
-}
-
-// Anillo de confianza alrededor de Lumi
-function anillo(score) {
-  const s = Math.max(0, Math.min(1, score));
-  $('prog').style.strokeDashoffset = (502.65 * (1 - s)).toFixed(1);
-  $('anillo').classList.toggle('pasa', s >= Number($('umbral').value) / 100);
-}
-function ponerMarca() {
-  $('marca').setAttribute('transform', 'rotate(' + (Number($('umbral').value) * 3.6) + ' 88 88)');
-}
-
-/* =====================================================
-   LUMI: orbe, burbuja y voz
-   ===================================================== */
-let escuchando = false, hablando = false, iniciando = false, sordoHasta = 0;
-// Lumi no se escucha mientras habla ni un instante después (así no confunde su propia voz con una orden)
-const estaSordo = () => hablando || Date.now() < sordoHasta;
-
-function ficha(idFicha, idTxt, texto, clase) {
-  $(idFicha).className = 'ficha' + (clase ? ' ' + clase : '');
-  $(idTxt).textContent = texto;
-}
-function setOrbe(estado) { $('orbe').dataset.estado = estado; }
-function orbeEnReposo() { setOrbe(escuchando ? 'escucha' : 'reposo'); }
-function decir(texto) { $('burbuja').textContent = texto; }
-
-let vozLumi = null;
-// Puntaje para elegir sola una voz femenina, cálida y natural.
-// Sin internet solo sirven las voces instaladas en el equipo (localService).
-const VOCES_FEMENINAS = ['salome', 'dalia', 'paloma', 'elena', 'elvira', 'sabina', 'helena', 'laura', 'catalina', 'google español'];
-const VOCES_MASCULINAS = ['gonzalo', 'jorge', 'alvaro', 'pablo', 'raul', 'diego', 'tomas', 'juan', 'pedro', 'carlos', 'enrique', 'alonso', 'arnau'];
-function puntajeVoz(v) {
-  const n = v.name.toLowerCase();
-  let p = 0;
-  if (n.includes('natural')) p += 60;
-  else if (n.includes('online')) p += 30;
-  const f = VOCES_FEMENINAS.findIndex(x => n.includes(x));
-  if (f >= 0) p += 40 - f;
-  if (VOCES_MASCULINAS.some(x => n.includes(x))) p -= 80;
-  if (/^es[-_]CO/i.test(v.lang)) p += 8;
-  else if (/^es[-_](MX|US|419)/i.test(v.lang)) p += 4;
-  if (v.localService === false && !navigator.onLine) p -= 200;   // sin internet no sonaría
-  return p;
-}
-function listarVoces() {
-  if (!('speechSynthesis' in window)) return;
-  const es = speechSynthesis.getVoices().filter(v => /^es/i.test(v.lang)).sort((a, b) => puntajeVoz(b) - puntajeVoz(a));
-  const sel = $('selVoz');
-  sel.innerHTML = '';
-  if (!es.length) {
-    sel.innerHTML = '<option>Voz por defecto del navegador</option>';
-    vozLumi = null;
-    return;
-  }
-  es.forEach(v => {
-    const o = document.createElement('option');
-    o.value = v.name;
-    o.textContent = v.name.replace(/^Microsoft /, '') + ' (' + v.lang + ')' + (v.localService === false ? ' · requiere internet' : '');
-    sel.appendChild(o);
-  });
-  let guardada = null;
-  try { guardada = localStorage.getItem('lumiVoz'); } catch (e) {}
-  const guardadaVoz = es.find(v => v.name === guardada);
-  vozLumi = (guardadaVoz && !(guardadaVoz.localService === false && !navigator.onLine)) ? guardadaVoz : es[0];
-  sel.value = vozLumi.name;
-}
-function crearEnunciado(texto) {
-  const u = new SpeechSynthesisUtterance(texto);
-  u.lang = vozLumi ? vozLumi.lang : 'es-CO';
-  if (vozLumi) u.voice = vozLumi;
-  u.rate = 0.96;    // un poco más pausada: se siente más amable
-  u.pitch = 1.1;    // algo más suave (las voces «Natural» ignoran este ajuste)
-  return u;
-}
-if ('speechSynthesis' in window) {
-  listarVoces();
-  speechSynthesis.onvoiceschanged = listarVoces;
-  window.addEventListener('online', listarVoces);
-  window.addEventListener('offline', listarVoces);
-}
-$('selVoz').onchange = () => {
-  vozLumi = speechSynthesis.getVoices().find(v => v.name === $('selVoz').value) || null;
-  try { localStorage.setItem('lumiVoz', $('selVoz').value); } catch (e) {}
-  probarVoz();
-};
-function probarVoz() {
-  if (!('speechSynthesis' in window)) return;
-  speechSynthesis.cancel();
-  speechSynthesis.speak(crearEnunciado('Hola, soy Lumi. Con mucho gusto cuido las luces de tu casa.'));
-}
-$('btnProbarVoz').onclick = probarVoz;
-
-// Lumi muestra su respuesta y, si está activado, la dice en voz alta.
-function responder(texto) {
-  decir(texto);
-  setOrbe('habla');
-  const conVoz = $('chkVoz').checked && ('speechSynthesis' in window);
-  if (!conVoz) {            // sin voz no hay eco: el micrófono sigue atento
-    setTimeout(orbeEnReposo, 1200);
-    return;
-  }
-  let seguro;
-  const terminar = () => {
-    clearTimeout(seguro);
-    sordoHasta = Date.now() + 1200;   // margen para que el micrófono no capte el eco ni la cola de la voz
-    hablando = false;
-    orbeEnReposo();
-  };
-  hablando = true;
-  seguro = setTimeout(terminar, Math.max(3000, texto.length * 110)); // por si el navegador no avisa que terminó
-  speechSynthesis.cancel();
-  const u = crearEnunciado(texto);
-  u.onend = terminar; u.onerror = terminar;
-  speechSynthesis.speak(u);
-}
-
-const FRASES = {
-  on:  [h => 'Listo, ya encendí ' + h + '.', h => 'Con mucho gusto, encendí ' + h + '.', h => 'Hecho. ' + h.charAt(0).toUpperCase() + h.slice(1) + ' ya tiene luz.'],
-  off: [h => 'Listo, ya apagué ' + h + '.',  h => 'Con mucho gusto, apagué ' + h + '.',  h => 'Hecho, apagué ' + h + '. Que descanses.']
-};
-let ultimaFrase = -1;
-function frase(on, hab) {
-  const nombre = hab === 'todas' ? 'todas las luces' : HABITACIONES[hab].articulo;
-  const lista = FRASES[on ? 'on' : 'off'];
-  let i; do { i = Math.floor(Math.random() * lista.length); } while (i === ultimaFrase && lista.length > 1);
-  ultimaFrase = i;
-  return lista[i](nombre);
-}
-
-/* =====================================================
-   ARDUINO por Web Serial
-   ===================================================== */
-let puerto = null, escritor = null;
-
-async function conectarArduino() {
-  if (!('serial' in navigator)) {
-    alert('Este navegador no soporta Web Serial. Usa Chrome o Edge.');
-    return;
-  }
-  try {
-    puerto = await navigator.serial.requestPort();
-    await puerto.open({ baudRate: 9600 });
-    escritor = puerto.writable.getWriter();
-    ficha('fichaArduino', 'txtArduino', 'reiniciando…', 'espera');
-    log('Puerto abierto. Esperando a que el Arduino reinicie (2 s)…');
-    await new Promise(r => setTimeout(r, 2000)); // el Uno se reinicia al abrir el puerto
-    ficha('fichaArduino', 'txtArduino', 'conectado', 'ok');
-    etiquetaBtn('btnArduino', 'Desconectar Arduino', 'Desconectar', true);
-    log('Arduino listo.');
-    decir('Arduino conectado. Ya puedo encender las luces de verdad.');
-    iniciarLectura();
-    consultarEstado();
-  } catch (e) {
-    log('No se pudo conectar: ' + e.message);
-    ficha('fichaArduino', 'txtArduino', 'sin conectar', '');
-    puerto = null; escritor = null;
-  }
-}
-
-async function desconectarArduino() {
-  try {
-    await pararLectura();
-    if (escritor) escritor.releaseLock();
-    if (puerto) await puerto.close();
-  } catch (e) { log('Error al cerrar: ' + e.message); }
-  puerto = null; escritor = null;
-  firmwareConfirma = null;
-  ficha('fichaArduino', 'txtArduino', 'sin conectar', '');
-  etiquetaBtn('btnArduino', 'Conectar Arduino', 'Arduino', false);
-  log('Arduino desconectado.');
-}
-
-// Cambia la luz en pantalla y la envía al Arduino. Devuelve true si llegó al Arduino.
-// hab: 'sala' | 'cocina' | 'cuarto' | 'bano' | 'todas'
-/* ---- Confirmación real desde el Arduino ----
-   El sketch responde con una línea por habitación: S1, s... (letra en mayúscula + 1 o 0):
-   S=lavadero, C=cocina, Q=cuarto, B=baño. La página pinta lo que el Arduino dice, no lo que ella supone. */
-const LETRA_HAB = { S: 'sala', C: 'cocina', Q: 'cuarto', B: 'bano' };
-const confHora = {};            // última hora en que el Arduino confirmó cada habitación
-let firmwareConfirma = null;    // null = aún no sé · true = el sketch responde · false = sketch antiguo (no responde)
-let bufferEntrada = '';
-let lector = null, lecturaActiva = null;
-const hayArduino = () => !!(escritor || bleChar);
-
-function alLlegarDatos(texto) {
-  bufferEntrada += texto;
-  let i;
-  while ((i = bufferEntrada.search(/[\r\n]/)) >= 0) {
-    const linea = bufferEntrada.slice(0, i).trim();
-    bufferEntrada = bufferEntrada.slice(i + 1);
-    const m = /^([SCQB])([01])$/.exec(linea);
-    if (!m) { if (linea) log('Arduino dice: ' + linea); continue; }
-    const hab = LETRA_HAB[m[1]], on = m[2] === '1';
-    firmwareConfirma = true;
-    confHora[hab] = Date.now();
-    if (estadoLuz[hab] !== on) log('El Arduino dice que ' + hab + ' está ' + (on ? 'encendida' : 'apagada') + ': sincronizo la pantalla.');
-    pintarLuz(hab, on, '');
-  }
-}
-async function iniciarLectura() {
-  if (!puerto || !puerto.readable || lector) return;
-  const dec = new TextDecoder();
-  lector = puerto.readable.getReader();
-  const miLector = lector;
-  lecturaActiva = (async () => {
-    try {
-      while (true) {
-        const { value, done } = await miLector.read();
-        if (done) break;
-        if (value) alLlegarDatos(dec.decode(value, { stream: true }));
-      }
-    } catch (e) { log('Lectura del Arduino detenida: ' + e.message); }
-  })();
-}
-async function pararLectura() {
-  try { if (lector) await lector.cancel(); } catch (e) {}
-  try { if (lecturaActiva) await lecturaActiva; } catch (e) {}
-  try { if (lector) lector.releaseLock(); } catch (e) {}
-  lector = null; lecturaActiva = null; bufferEntrada = '';
-}
-async function escribirAlArduino(caracter) {
-  const bytes = new TextEncoder().encode(caracter);
-  if (bleChar) {
-    if (bleChar.writeValueWithoutResponse) await bleChar.writeValueWithoutResponse(bytes);
-    else await bleChar.writeValue(bytes);
-  } else {
-    await escritor.write(bytes);
-  }
-}
-// Al conectar: pregunta cómo están las luces para arrancar con el estado verdadero
-async function consultarEstado() {
-  firmwareConfirma = null;
-  try { await escribirAlArduino('?'); } catch (e) { log('No pude consultar el estado: ' + e.message); return; }
-  setTimeout(() => {
-    if (firmwareConfirma === null && hayArduino()) {
-      firmwareConfirma = false;
-      log('⚠ El Arduino no responde a la consulta de estado. Probablemente tiene el sketch antiguo: carga Lumi_Arduino.ino nuevo para ver el estado real de las luces.');
-    }
-  }, 1800);
-}
-// Espera (máx. ms) a que el Arduino confirme las habitaciones afectadas desde el instante t0
-function esperarConfirmacion(hab, t0, ms) {
-  const lista = hab === 'todas' ? Object.keys(HABITACIONES) : [hab];
-  return new Promise(res => {
-    const fin = Date.now() + ms;
-    const t = setInterval(() => {
-      if (lista.every(h => (confHora[h] || 0) >= t0)) { clearInterval(t); res(true); }
-      else if (Date.now() > fin) { clearInterval(t); res(false); }
-    }, 40);
-  });
-}
-
-// Cambia la luz en pantalla y la envía al Arduino.
-// Devuelve 'confirmado' | 'sin-confirmar' | 'enviado' (sketch antiguo) | 'pantalla' (sin Arduino) | 'error'
-async function enviar(on, hab, origen) {
-  const verbo = on ? 'ENCENDER' : 'APAGAR';
-  if (!hayArduino()) {
-    pintarLuz(hab, on, 'simulada');
-    log(verbo + ' ' + hab + ' (solo en pantalla: Arduino no conectado)');
-    return 'pantalla';
-  }
-  pintarLuz(hab, on, 'esperando');
-  const caracter = hab === 'todas' ? (on ? '1' : '0') : HABITACIONES[hab][on ? 'on' : 'off'];
-  const t0 = Date.now();
-  try {
-    await escribirAlArduino(caracter);
-    log(verbo + ' ' + hab + ' → enviado «' + caracter + '»');
-  } catch (e) {
-    log('Error al enviar: ' + e.message);
-    pintarLuz(hab, !on, 'sin cambio');
-    return 'error';
-  }
-  if (firmwareConfirma === false) { pintarLuz(hab, on, 'sin confirmación'); return 'enviado'; }
-  const ok = await esperarConfirmacion(hab, t0, 1500);
-  if (ok) {
-    const lat = Date.now() - t0;
-    log('Confirmado por el Arduino: ' + hab + ' (' + lat + ' ms)');
-    medirEnvio(origen, lat, true);
-    return 'confirmado';
-  }
-  if (firmwareConfirma === null) firmwareConfirma = false;   // nunca respondió: sketch antiguo
-  else medirEnvio(origen, null, false);
-  pintarLuz(hab, on, 'sin confirmar');
-  log('⚠ El Arduino no confirmó «' + hab + '». Revisa la conexión o carga el sketch nuevo.');
-  return 'sin-confirmar';
-}
-
-/* =====================================================
-   ARDUINO por Bluetooth (módulo HM-10, BLE) con Web Bluetooth
-   Funciona en Chrome de Android y en Chrome/Edge de escritorio (no en iPhone).
-   ===================================================== */
-/* =====================================================
-   HISTORIAL DE ÓRDENES
-   ===================================================== */
-const historial = [];
-const RES_TXT = {
-  'confirmado':    ['Confirmado por el Arduino', 'res-ok'],
-  'sin-confirmar': ['Sin confirmar', 'res-mal'],
-  'enviado':       ['Enviado (sin confirmación)', 'res-med'],
-  'pantalla':      ['Solo en pantalla', 'res-med'],
-  'error':         ['Error al enviar', 'res-mal']
-};
-function nombreOrden(on, hab) {
-  return (on ? 'Encender ' : 'Apagar ') + (hab === 'todas' ? 'todas' : HABITACIONES[hab].articulo);
-}
-function registrarOrden(origen, on, hab, resultado, oido) {
-  historial.unshift({ hora: new Date().toLocaleTimeString(), origen, orden: nombreOrden(on, hab), oido: oido || '', resultado });
-  if (historial.length > 10) historial.pop();
-  const cuerpo = $('histCuerpo');
-  cuerpo.innerHTML = '';
-  historial.forEach(h => {
-    const tr = document.createElement('tr');
-    const r = RES_TXT[h.resultado] || [h.resultado, ''];
-    [h.hora, h.origen, h.orden + (h.oido ? ' · oí «' + h.oido + '»' : ''), r[0]].forEach((t, i) => {
-      const td = document.createElement('td');
-      td.textContent = t;
-      if (i === 3 && r[1]) td.className = r[1];
-      tr.appendChild(td);
-    });
-    cuerpo.appendChild(tr);
-  });
-  $('histVacio').hidden = true;
-}
-async function ordenManual(on, hab) {
-  const r = await enviar(on, hab, 'Botón');
-  registrarOrden('Botón', on, hab, r);
-}
-
-/* =====================================================
-   MODO DE PRUEBAS (resultados medibles para el informe)
-   ===================================================== */
-let pruebas = {};
-try { pruebas = JSON.parse(localStorage.getItem('lumiPruebas') || '{}') || {}; } catch (e) { pruebas = {}; }
-let conex = {};   // estabilidad de la conexión: { 'USB': {n, ok, sum, max}, 'Bluetooth': {...} }
-try { conex = JSON.parse(localStorage.getItem('lumiConexion') || '{}') || {}; } catch (e) { conex = {}; }
-const NOMBRE_COND = { silencio: 'Silencio', ruido: 'Con ruido' };
-const claveOrden = (on, hab) => (on ? '1' : '0') + hab;
-const textoClave = c => nombreOrden(c[0] === '1', c.slice(1));
-function llenarObjetivos() {
-  const sel = $('selObjetivo');
-  [true, false].forEach(on => ['sala', 'cocina', 'cuarto', 'bano', 'todas'].forEach(h => {
-    const o = document.createElement('option');
-    o.value = claveOrden(on, h);
-    o.textContent = nombreOrden(on, h);
-    sel.appendChild(o);
-  }));
-}
-llenarObjetivos();
-function guardarPruebas() {
-  try { localStorage.setItem('lumiPruebas', JSON.stringify(pruebas)); localStorage.setItem('lumiConexion', JSON.stringify(conex)); } catch (e) {}
-}
-const promLat = p => (p && p.latN) ? Math.round(p.lat / p.latN) : '';
-// Cada orden enviada con el modo de pruebas activo: cuenta la conexión (USB/Bluetooth) y, si fue por voz, la latencia de ese modo
-function medirEnvio(origen, lat, confirmada) {
-  if (!$('chkPrueba').checked) return;
-  const tipo = bleChar ? 'Bluetooth' : 'USB';
-  const c = conex[tipo] || (conex[tipo] = { n: 0, ok: 0, sum: 0, max: 0 });
-  c.n++;
-  if (confirmada) { c.ok++; c.sum += lat; c.max = Math.max(c.max, lat); }
-  if (confirmada && origen === 'Voz') {
-    const k = modo + '|' + $('selObjetivo').value + '|' + $('selRuido').value;
-    const p = pruebas[k] || (pruebas[k] = { n: 0, a: 0 });
-    p.lat = (p.lat || 0) + lat; p.latN = (p.latN || 0) + 1;
-  }
-  guardarPruebas(); pintarPruebas();
-}
-function pintarPruebas() {
-  const cuerpo = $('pruebaCuerpo');
-  cuerpo.innerHTML = '';
-  Object.keys(pruebas).sort().forEach(k => {
-    const [m, c, r] = k.split('|');
-    const p = pruebas[k];
-    const pct = p.n ? Math.round(100 * p.a / p.n) : 0;
-    const tr = document.createElement('tr');
-    [MOTORES[m] ? MOTORES[m].nombre : m, NOMBRE_COND[r] || '—', textoClave(c), p.n, p.a, pct + '%', promLat(p)].forEach(t => {
-      const td = document.createElement('td'); td.textContent = t; tr.appendChild(td);
-    });
-    cuerpo.appendChild(tr);
-  });
-  const cc = $('conexCuerpo');
-  cc.innerHTML = '';
-  Object.keys(conex).sort().forEach(tipo => {
-    const c = conex[tipo];
-    const tr = document.createElement('tr');
-    [tipo, c.n, c.ok, c.n ? Math.round(100 * c.ok / c.n) + '%' : '', c.ok ? Math.round(c.sum / c.ok) : '', c.ok ? c.max : ''].forEach(t => {
-      const td = document.createElement('td'); td.textContent = t; tr.appendChild(td);
-    });
-    cc.appendChild(tr);
-  });
-}
-// acierto = Lumi entendió justo la orden elegida; si no, fallo (otra orden, poca confianza o sin reconocer)
-function contarPrueba(acierto, detalle) {
-  if (!$('chkPrueba').checked) return;
-  const k = modo + '|' + $('selObjetivo').value + '|' + $('selRuido').value;
-  const p = pruebas[k] || (pruebas[k] = { n: 0, a: 0 });
-  p.n++; if (acierto) p.a++;
-  guardarPruebas(); pintarPruebas();
-  log('Prueba ' + (acierto ? '✓ acierto' : '✗ fallo') + ' (' + textoClave($('selObjetivo').value) + '): ' + detalle);
-}
-$('btnBorrarPruebas').onclick = () => {
-  if (!confirm('¿Borrar todos los resultados de las pruebas?')) return;
-  pruebas = {}; conex = {}; guardarPruebas(); pintarPruebas();
-};
-function descargarCsv(filas, nombre) {
-  const csv = '\ufeff' + filas.map(f => f.map(x => '"' + String(x).replace(/"/g, '""') + '"').join(',')).join('\r\n');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-  a.download = nombre;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-}
-$('btnCsv').onclick = () => {
-  const filas = [['modo', 'condicion', 'orden', 'intentos', 'aciertos', 'porcentaje', 'latencia_prom_ms']];
-  Object.keys(pruebas).sort().forEach(k => {
-    const [m, c, r] = k.split('|'), p = pruebas[k];
-    filas.push([MOTORES[m] ? MOTORES[m].nombre : m, NOMBRE_COND[r] || '', textoClave(c), p.n, p.a, p.n ? Math.round(100 * p.a / p.n) : 0, promLat(p)]);
-  });
-  descargarCsv(filas, 'lumi-pruebas-voz.csv');
-};
-$('btnCsvConexion').onclick = () => {
-  const filas = [['conexion', 'ordenes', 'confirmadas', 'porcentaje', 'latencia_prom_ms', 'latencia_max_ms']];
-  Object.keys(conex).sort().forEach(t => {
-    const c = conex[t];
-    filas.push([t, c.n, c.ok, c.n ? Math.round(100 * c.ok / c.n) : 0, c.ok ? Math.round(c.sum / c.ok) : '', c.ok ? c.max : '']);
-  });
-  descargarCsv(filas, 'lumi-pruebas-conexion.csv');
-};
-
-let bleDisp = null, bleChar = null;
-const BLE_SERVICIO = 0xFFE0, BLE_CARACTERISTICA = 0xFFE1;
-
-async function conectarBluetooth() {
-  if (!('bluetooth' in navigator)) {
-    alert('Este navegador no soporta Web Bluetooth. Usa Chrome en Android (en iPhone no funciona).');
-    return;
-  }
-  try {
-    ficha('fichaArduino', 'txtArduino', 'buscando…', 'espera');
-    bleDisp = await navigator.bluetooth.requestDevice({
-      filters: [{ services: [BLE_SERVICIO] }, { namePrefix: 'HM' }, { namePrefix: 'BT05' }, { namePrefix: 'Lumi' }],
-      optionalServices: [BLE_SERVICIO]
-    });
-    bleDisp.addEventListener('gattserverdisconnected', alCaerBluetooth);
-    ficha('fichaArduino', 'txtArduino', 'conectando…', 'espera');
-    const servidor = await bleDisp.gatt.connect();
-    const servicio = await servidor.getPrimaryService(BLE_SERVICIO);
-    bleChar = await servicio.getCharacteristic(BLE_CARACTERISTICA);
-    try {   // el HM-10 avisa por notificaciones lo que el Arduino escribe
-      const decBle = new TextDecoder();
-      bleChar.addEventListener('characteristicvaluechanged', ev => alLlegarDatos(decBle.decode(ev.target.value)));
-      await bleChar.startNotifications();
-    } catch (e) { log('No pude activar las notificaciones Bluetooth: ' + e.message); }
-    ficha('fichaArduino', 'txtArduino', 'Bluetooth', 'ok');
-    etiquetaBtn('btnBT', 'Desconectar Bluetooth', 'Desconectar', true);
-    log('Bluetooth listo: ' + (bleDisp.name || 'HM-10'));
-    decir('Bluetooth conectado. Ya puedo encender las luces de verdad.');
-    consultarEstado();
-  } catch (e) {
-    log('No se pudo conectar por Bluetooth: ' + e.message);
-    ficha('fichaArduino', 'txtArduino', 'sin conectar', '');
-    limpiarBluetooth();
-  }
-}
-function limpiarBluetooth() {
-  if (bleDisp) bleDisp.removeEventListener('gattserverdisconnected', alCaerBluetooth);
-  bleDisp = null; bleChar = null; firmwareConfirma = null; bufferEntrada = '';
-  etiquetaBtn('btnBT', 'Conectar Bluetooth', 'Bluetooth', false);
-}
-function alCaerBluetooth() {
-  log('Se perdió la conexión Bluetooth (¿te alejaste o se apagó el Arduino?).');
-  ficha('fichaArduino', 'txtArduino', 'sin conectar', '');
-  limpiarBluetooth();
-}
-function desconectarBluetooth() {
-  try { if (bleDisp && bleDisp.gatt.connected) bleDisp.gatt.disconnect(); } catch (e) { log('Error al cerrar: ' + e.message); }
-  ficha('fichaArduino', 'txtArduino', 'sin conectar', '');
-  limpiarBluetooth();
-  log('Bluetooth desconectado.');
-}
-
-$('btnArduino').onclick = () => puerto ? desconectarArduino() : (bleChar ? log('Primero desconecta el Bluetooth.') : conectarArduino());
-$('btnBT').onclick = () => bleChar ? desconectarBluetooth() : (puerto ? log('Primero desconecta el USB.') : conectarBluetooth());
-// Cada dispositivo muestra solo lo que su navegador puede hacer
-if (!('serial' in navigator)) $('btnArduino').hidden = true;
-if (!('bluetooth' in navigator)) $('btnBT').hidden = true;
-$('btnOn').onclick  = () => ordenManual(true, 'todas');
-$('btnOff').onclick = () => ordenManual(false, 'todas');
-
-/* =====================================================
-   INTERPRETAR ÓRDENES (modos Vosk y Navegador: llegan como texto)
-   ===================================================== */
-function normalizar(str) {
-  return str.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-}
-// Variantes con las que el reconocedor puede escribir «Lumi»
-const RE_WAKE = /\b(oye|lumi|lumy|lummy|loomi|luni|lomi|lumis|lumie|lunes|lumen|lu mi|lui mi)\b/;   // «Oye» es opcional si dices «Lumi», y viceversa
-// En Vosk también vale «Oye»: es una palabra que el modelo sí conoce, aunque no conozca «Lumi»
-const RE_WAKE_VOSK = /\b(oye|lumi|lumy|lummy|loomi|luni|lomi|lumis|lumie|lunes|lumen|lu mi|lui mi)\b/;
-
-function interpretarComando(textoCrudo) {
-  const t = normalizar(textoCrudo).replace(/\[unk\]/g, ' ').replace(/\s+/g, ' ').trim();
-
-  const reWake = modo === 'vosk' ? RE_WAKE_VOSK : RE_WAKE;
-  if ($('chkWake').checked && !reWake.test(t)) {
-    return { ignorado: true, ambiente: true, razon: modo === 'vosk' ? 'No empezaste con «Oye Lumi» (o «Oye») al dar la orden.' : 'No dijiste «Lumi» ni «Oye» al dar la orden.' };
-  }
-
-  // Comandos especiales estilo Harry Potter
-  if (t.includes('lumos')) return { on: true, hab: 'todas' };
-  if (/\bnox\b/.test(t)) return { on: false, hab: 'todas' };
-
-  // Intención: encender o apagar
-  let on = null;
-  if (/\b(enciende|encender|enciendeme|encienda|enciendan|prende|prender|prendeme|prenda|activa|activar|ilumina|iluminar|abre|pon|poner|dale)\b/.test(t)) on = true;
-  else if (/\b(apaga|apagar|apagame|apague|apaguen|desactiva|desactivar|cierra|oscurece|quita)\b/.test(t)) on = false;
-  if (on === null) return { ignorado: true, razon: 'No identifiqué si querías «encender» o «apagar».' };
-
-  // Lugar de la casa
-  let hab = null;
-  if (/\b(lavadero|lavaderos|lavanderia|ropas)\b/.test(t)) hab = 'sala';
-  else if (/\b(cocina)\b/.test(t)) hab = 'cocina';
-  else if (/\b(cuarto|habitacion|pieza|dormitorio|alcoba)\b/.test(t)) hab = 'cuarto';
-  else if (/\b(bano|banos|aseo|sanitario|wc)\b/.test(t)) hab = 'bano';
-  else if (/\b(todo|toda|todas|todos|casa|luces)\b/.test(t)) hab = 'todas';
-  if (!hab) return { ignorado: true, razon: 'No mencionaste qué lugar (lavadero, cocina, cuarto, baño o todo).' };
-
-  return { on, hab };
-}
-
-// Se llama solo cuando la orden llega por voz: aquí Lumi responde.
-async function ordenPorVoz(a, etiqueta, detalle) {
-  $('escuche').textContent = 'Escuché: «' + etiqueta + '» (' + detalle + ')';
-  const r = await enviar(a.on, a.hab, 'Voz');
-  registrarOrden('Voz', a.on, a.hab, r, etiqueta);
-  let texto;
-  if (r === 'error') texto = 'No pude enviar la orden al Arduino. Revisa la conexión.';
-  else if (r === 'sin-confirmar') texto = 'Envié la orden, pero el Arduino no me confirmó que la luz cambió. Revisa la conexión.';
-  else {
-    texto = frase(a.on, a.hab);
-    if (r === 'pantalla') texto += ' Lo hice en pantalla, pero el Arduino no está conectado.';
-  }
-  responder(texto);
-}
-
-// No entendí o no estoy segura: Lumi lo dice (sin hablar en voz alta) y el orbe se «sacude» un instante
-function mostrarDuda(texto) {
-  decir(texto);
-  setOrbe('duda');
-  setTimeout(orbeEnReposo, 1100);
-}
-
-// Evita ejecutar dos veces la misma orden (una al vuelo y otra al terminar la frase)
-let ultimaOrden = { clave: '', t: 0 };
-const ESPERA_ORDEN_MS = 2000;
-
-// texto: lo que se oyó · conf: 0 a 1 · parcial: true si la frase aún no termina
-function procesarTexto(texto, conf, parcial) {
-  const pct = Math.round(conf * 100);
-  if (!parcial) {
-    anillo(conf);
-    setTimeout(() => { if (escuchando) anillo(0); }, 2500);
-  }
-  const cmd = interpretarComando(texto);
-  if (cmd.ignorado) {
-    if (!parcial) {
-      $('escuche').textContent = 'Oí: «' + texto + '»';
-      $('decision').textContent = cmd.razon;
-      log('Ignorado («' + texto + '»): ' + cmd.razon);
-      contarPrueba(false, 'ignorada: ' + cmd.razon);
-      // Si no era una conversación de fondo (sí me hablaron), Lumi explica qué le faltó
-      if (!cmd.ambiente) mostrarDuda('Te oí «' + texto + '», pero no entendí la orden. ' + cmd.razon + ' Prueba con «Oye Lumi, enciende la cocina».');
-    }
-    return false;
-  }
-  const clave = (cmd.on ? '1' : '0') + cmd.hab;
-  const ahora = Date.now();
-  if (clave === ultimaOrden.clave && ahora - ultimaOrden.t < ESPERA_ORDEN_MS) return true;   // ya atendida
-  if (!parcial && conf < Number($('umbral').value) / 100) {
-    const msg = 'Oí «' + texto + '» (' + pct + '%), menos que tu mínimo de ' + $('umbral').value + '%.';
-    $('decision').textContent = msg;
-    log(msg);
-    contarPrueba(false, 'confianza baja (' + pct + '%)');
-    mostrarDuda('No estoy segura de haberte entendido (' + pct + '%). Repite la orden más despacio y cerca del micrófono.');
-    return false;
-  }
-  ultimaOrden = { clave, t: ahora };
-  $('decision').textContent = '';
-  contarPrueba(clave === $('selObjetivo').value, 'entendí «' + texto + '»');
-  const detalle = parcial ? 'al vuelo' : pct + '%';
-  log('Orden aceptada: «' + texto + '» (' + detalle + ')');
-  ordenPorVoz(cmd, texto, detalle);
-  return true;
-}
-
-/* =====================================================
-   MOTOR 1 · VOSK (sin internet)
-   ===================================================== */
-// Lista cerrada de frases: Vosk solo elige entre estas (o «[unk]» si no reconoce nada).
-// Si alguna palabra (por ejemplo «lumi») no está en el vocabulario del modelo, Vosk la ignora sin fallar.
-const VERBOS_V = ['enciende', 'prende', 'apaga'];
-const LUGARES_V = ['el lavadero', 'la cocina', 'el cuarto', 'el baño', 'todo', 'todas las luces', 'la luz del lavadero', 'la luz de la cocina', 'la luz del cuarto', 'la luz del baño'];
-let FRASES_VOSK = new Set();
-let GRAMATICA_VOSK = '';
-// Con la palabra de activación obligatoria, TODAS las frases empiezan por «oye»: así la voz de Lumi
-// («Listo, ya encendí la cocina») no puede confundirse con una orden, aunque «lumi» no esté en el vocabulario.
-function prepararGramatica() {
-  const exigir = $('chkWake').checked;
-  const prefijos = exigir ? ['oye ', 'oye lumi ', 'oye lumi por favor '] : ['', 'oye ', 'oye lumi ', 'oye lumi por favor '];
-  if ($('chkLumi').checked) prefijos.push('lumi ', 'lumi por favor ');
-  const set = new Set();
-  VERBOS_V.forEach(v => LUGARES_V.forEach(l => prefijos.forEach(p => set.add((p + v + ' ' + l).trim()))));
-  FRASES_VOSK = set;
-  GRAMATICA_VOSK = JSON.stringify([...set, '[unk]']);
-}
-prepararGramatica();
-
-let modeloVosk = null, reconVosk = null, ctxVosk = null, nodoVosk = null, fuenteVosk = null, streamVosk = null;
-let parcialVosk = '', contParcialVosk = 0;
-
-async function cargarModeloVosk() {
-  await cargarScript(LIBS.vosk);
-  if (typeof Vosk === 'undefined') throw new Error('La librería de Vosk no se cargó bien.');
-  const ruta = new URL($('urlVosk').value.trim(), location.href).href;   // ruta completa: el motor corre en un hilo aparte
-  log('Cargando modelo Vosk desde ' + ruta);
-  const t0 = Date.now();
-  const tic = setInterval(() => decir('Cargando mi modelo de voz… ' + Math.round((Date.now() - t0) / 1000) + ' s. La primera vez tarda; después queda guardado en el navegador.'), 1000);
-  // Detiene el hilo del motor sin pasar por su propio cierre (que falla si el modelo nunca llegó a cargar)
-  const matar = m => { try { m.worker.terminate(); } catch (e) {} };
-  try {
-    modeloVosk = await new Promise((ok, mal) => {
-      const m = new Vosk.Model(ruta, -1);
-      const limite = setTimeout(() => { matar(m); mal(new Error('El modelo tardó más de 3 minutos en cargar.')); }, 180000);
-      m.on('load', msg => { clearTimeout(limite); if (msg.result) ok(m); else { matar(m); mal(new Error('El modelo no se pudo cargar.')); } });
-      m.on('error', msg => { clearTimeout(limite); matar(m); mal(new Error(msg.error || 'Error desconocido al cargar el modelo.')); });
-    });
-    log('Modelo Vosk listo (' + Math.round((Date.now() - t0) / 1000) + ' s).');
-  } catch (e) {
-    const txt = String(e.message || e);
-    if (/404|HTTP error|Failed to fetch|NetworkError/i.test(txt)) {
-      throw new Error('No encontré el modelo de Vosk en «' + $('urlVosk').value.trim() + '». Sigue el paso 2 del LEEME y abre la página con Live Server.');
-    }
-    if (/más de 3 minutos/.test(txt)) throw e;
-    throw new Error('No pude cargar el modelo de Vosk (' + txt + '). Revisa que el archivo .tar.gz sea el correcto (paso 2 del LEEME).');
-  } finally {
-    clearInterval(tic);
-  }
-}
-
-async function abrirMicVosk() {
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    throw new Error('Este navegador no permite usar el micrófono aquí. Abre la página con Live Server (localhost) en Chrome o Edge.');
-  }
-  try {
-    streamVosk = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } });
-  } catch (e) {
-    throw new Error(e.name === 'NotAllowedError'
-      ? 'Necesito permiso para usar el micrófono. Actívalo en la barra de direcciones del navegador.'
-      : 'No pude abrir el micrófono: ' + e.message);
-  }
-  const AC = window.AudioContext || window.webkitAudioContext;
-  ctxVosk = new AC();
-  await ctxVosk.resume();
-  prepararGramatica();
-  const gramatica = $('chkGram').checked ? GRAMATICA_VOSK : undefined;
-  reconVosk = new modeloVosk.KaldiRecognizer(ctxVosk.sampleRate, gramatica);
-  reconVosk.setWords(true);
-  reconVosk.on('result', m => alResultadoVosk(m.result));
-  reconVosk.on('partialresult', m => alParcialVosk(m.result.partial));
-  reconVosk.on('error', m => log('Vosk: ' + m.error));
-  fuenteVosk = ctxVosk.createMediaStreamSource(streamVosk);
-  nodoVosk = ctxVosk.createScriptProcessor(4096, 1, 1);
-  // Mientras Lumi habla NO le damos su voz al reconocedor, pero sí silencio: así cierra la frase que
-  // estaba oyendo. Si no, esa frase queda «abierta» y, al volver el micrófono, se resuelve de nuevo
-  // como una orden repetida (era la causa del bucle).
-  const silencio = ctxVosk.createBuffer(1, 4096, ctxVosk.sampleRate);
-  // Diagnóstico (sobre todo para celulares): estado del audio y nivel del micrófono
-  log('Audio: ' + ctxVosk.state + ' a ' + ctxVosk.sampleRate + ' Hz');
-  ctxVosk.onstatechange = () => { log('Audio cambió a: ' + (ctxVosk && ctxVosk.state)); };
-  const reanudar = () => { if (ctxVosk && ctxVosk.state !== 'running') ctxVosk.resume().catch(() => {}); };
-  document.addEventListener('pointerdown', reanudar);
-  nodoVosk._reanudar = reanudar;
-  let maxNivel = 0, ultimoNivelT = 0, revisado = false, t0 = Date.now(), nBloques = 0;
-  nodoVosk.onaudioprocess = ev => {
-    nBloques++;
-    const d = ev.inputBuffer.getChannelData(0);
-    let sum = 0; for (let i = 0; i < d.length; i += 8) sum += d[i] * d[i];
-    const rms = Math.sqrt(sum / (d.length / 8));
-    if (rms > maxNivel) maxNivel = rms;
-    const ahora = Date.now();
-    if (!revisado && ahora - t0 > 4000) {
-      revisado = true;
-      log('Micrófono: ' + nBloques + ' bloques de audio, nivel máximo ' + (maxNivel * 100).toFixed(1) + '%.');
-      if (maxNivel < 0.002) log('⚠ El micrófono no está entregando sonido. Revisa el permiso del sitio y que otra app no lo esté usando.');
-    }
-    if (ahora - t0 < 8000 && ahora - ultimoNivelT > 250 && !parcialVosk && !estaSordo()) {
-      ultimoNivelT = ahora;
-      const n = Math.min(8, Math.round(rms * 40));
-      $('escuche').textContent = 'Micrófono: ' + '▮'.repeat(n) + '▯'.repeat(8 - n);
-    }
-    try { reconVosk.acceptWaveform(estaSordo() ? silencio : ev.inputBuffer); } catch (e) {}
-  };
-  fuenteVosk.connect(nodoVosk);
-  nodoVosk.connect(ctxVosk.destination);
-  log('Vosk escuchando a ' + ctxVosk.sampleRate + ' Hz' + (gramatica ? ' con lista de ' + FRASES_VOSK.size + ' frases.' : ' en modo libre.'));
-}
-
-function alParcialVosk(p) {
-  if (estaSordo() || !p) return;
-  $('escuche').textContent = 'Escuchando: «' + p + '…»';
-  anillo(0.45);
-  if (p === parcialVosk) contParcialVosk++; else { parcialVosk = p; contParcialVosk = 1; }
-  // Con la lista cerrada, si ya se oyó una frase completa y se mantiene, no esperamos a que termines de hablar
-  if ($('chkGram').checked && contParcialVosk >= 2 && FRASES_VOSK.has(normalizar(p).trim())) {
-    procesarTexto(p, 0.9, true);
-  }
-}
-function alResultadoVosk(r) {
-  parcialVosk = ''; contParcialVosk = 0;
-  if (estaSordo() || !r) return;
-  const texto = (r.text || '').replace(/\[unk\]/g, ' ').replace(/\s+/g, ' ').trim();
-  if (!texto) { anillo(0); contarPrueba(false, 'no reconocí nada'); return; }
-  const palabras = Array.isArray(r.result) ? r.result : [];
-  const conf = palabras.length ? palabras.reduce((s, w) => s + (w.conf || 0), 0) / palabras.length : 0.9;
-  procesarTexto(texto, conf, false);
-}
-
-async function iniciarVosk() {
-  ficha('fichaVoz', 'txtVoz', 'cargando…', 'espera');
-  if (!modeloVosk) await cargarModeloVosk();
-  await abrirMicVosk();
-}
-async function pararVosk() {
-  try { if (nodoVosk) { document.removeEventListener('pointerdown', nodoVosk._reanudar); nodoVosk.onaudioprocess = null; nodoVosk.disconnect(); } } catch (e) {}
-  try { if (fuenteVosk) fuenteVosk.disconnect(); } catch (e) {}
-  try { if (streamVosk) streamVosk.getTracks().forEach(t => t.stop()); } catch (e) {}
-  try { if (reconVosk) reconVosk.remove(); } catch (e) {}
-  try { if (ctxVosk) await ctxVosk.close(); } catch (e) {}
-  nodoVosk = fuenteVosk = streamVosk = reconVosk = ctxVosk = null;
-  parcialVosk = ''; contParcialVosk = 0;
-}
-
-/* =====================================================
-   MOTOR 2 · NAVEGADOR (Web Speech API, necesita internet)
-   ===================================================== */
-const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-let reconWeb = null;
-
-async function iniciarWeb() {
-  if (!SpeechRecognition) {
-    throw new Error('Tu navegador no soporta reconocimiento de voz nativo. Usa Google Chrome o Microsoft Edge.');
-  }
-  if (!reconWeb) {
-    reconWeb = new SpeechRecognition();
-    reconWeb.continuous = true;
-    reconWeb.interimResults = true;
-
-    reconWeb.onstart = () => {
-      if (!escuchando) return;
-      ficha('fichaVoz', 'txtVoz', 'escuchando (Navegador)', 'ok');
-      orbeEnReposo();
-    };
-    reconWeb.onresult = ev => {
-      if (estaSordo()) return;   // evita que Lumi se escuche a sí misma
-      const res = ev.results[ev.results.length - 1];
-      const texto = res[0].transcript.trim();
-      // En algunos navegadores confidence viene en 0 aunque sea certero; usamos 0.92 por defecto
-      const conf = res[0].confidence > 0 ? res[0].confidence : 0.92;
-      if (!res.isFinal) {
-        $('escuche').textContent = 'Escuchando: «' + texto + '…»';
-        anillo(0.45);
-        procesarTexto(texto, conf, true);   // si ya es una orden completa, no espera a que termines de hablar
-        return;
-      }
-      procesarTexto(texto, conf, false);
-    };
-    reconWeb.onerror = e => {
-      if (e.error === 'no-speech') return; // silencio normal, sigue atento
-      log('Aviso de micrófono: ' + e.error);
-      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
-        escuchando = false;
-        ficha('fichaVoz', 'txtVoz', 'sin permiso', '');
-        etiquetaBtn('btnEscuchar', 'Activar a Lumi', 'Escuchar', false);
-        decir('Necesito permiso para usar el micrófono. Actívalo en la barra de direcciones del navegador.');
-      } else if (e.error === 'network') {
-        decir('El reconocimiento del navegador necesita internet y no lo encuentro. Paso al modo sin internet (Vosk).');
-        if (modo === 'web') cambiarModo('vosk');
-      }
-    };
-    reconWeb.onend = () => {
-      // El navegador detiene la escucha tras pausas largas; si Lumi sigue activa, la reiniciamos
-      if (escuchando && modo === 'web') { try { reconWeb.start(); } catch (err) {} }
-    };
-  }
-  reconWeb.lang = $('selIdioma').value;
-  reconWeb.start();
-}
-async function pararWeb() {
-  try { if (reconWeb) reconWeb.stop(); } catch (e) {}
-}
-
-/* =====================================================
-   MODOS DE VOZ: cuál motor usa Lumi
-   ===================================================== */
-const MOTORES = {
-  vosk: { nombre: 'Vosk',              iniciar: iniciarVosk, parar: pararVosk },
-  web:  { nombre: 'Navegador',         iniciar: iniciarWeb,  parar: pararWeb }
-};
-const EJEMPLOS = {
-  vosk: 'Prueba con <q>Oye Lumi, enciende la cocina</q>, <q>Oye, apaga el lavadero</q> o <q>Oye Lumi, apaga todo</q>.',
-  web:  'Prueba con <q>Oye Lumi, enciende la cocina</q>, <q>Lumi, apaga el lavadero</q>, <q>Lumi, apaga todo</q> o incluso <q>Lumi, lumos máxima</q>.'
-};
-const ANILLO_TXT = ' El anillo muestra qué tan segura estoy de lo que oí; la marca blanca es tu mínimo.';
-const NOTAS = {
-  vosk: 'Sin internet: Lumi reconoce tu voz con Vosk dentro de tu computador. Con la lista de frases activada solo busca órdenes como «oye lumi, enciende la cocina» o «oye, apaga todo», y responde sin esperar a que termines de hablar. Con la palabra de activación obligatoria, toda orden debe empezar con «Oye»; así Lumi no confunde su propia voz con una orden. Si «Lumi» está en el vocabulario del modelo (graph/words.txt), marca esa casilla y bastará decir «Lumi, enciende la cocina». La primera vez carga el modelo (tarda); después queda guardado en el navegador.',
-  web:  'Navegador: usa el reconocimiento de voz de Chrome o Edge, que envía el audio a la nube, así que necesita internet. Entiende frases libres como «Lumi, por favor prende la luz de la cocina».'
-};
-// Cada modo recuerda su confianza mínima y si exige decir «Lumi»
-const umbralModo = { vosk: 70, web: 60 };
-const wakeModo = { vosk: true, web: true };
-let modo = 'vosk';
-try { const g = localStorage.getItem('lumiModo'); if (MOTORES[g]) modo = g; } catch (e) {}
-
-function pintarModo() {
-  document.querySelectorAll('.modo').forEach(b => b.setAttribute('aria-pressed', b.dataset.modo === modo ? 'true' : 'false'));
-  document.querySelectorAll('[data-modos]').forEach(el => { el.hidden = !el.dataset.modos.split(' ').includes(modo); });
-  $('umbral').value = umbralModo[modo];
-  $('umbralTxt').textContent = umbralModo[modo] + '%';
-  ponerMarca();
-  $('chkWake').checked = wakeModo[modo];
-  $('ejemplo').innerHTML = EJEMPLOS[modo] + ANILLO_TXT;
-  $('nota').textContent = NOTAS[modo];
-  if (!escuchando) ficha('fichaVoz', 'txtVoz', 'sin activar', '');
-}
-
-async function cambiarModo(nuevo) {
-  if (nuevo === modo || iniciando) return;
-  const estabaEscuchando = escuchando;
-  if (escuchando) await pararEscucha(true);
-  umbralModo[modo] = Number($('umbral').value);
-  wakeModo[modo] = $('chkWake').checked;
-  modo = nuevo;
-  try { localStorage.setItem('lumiModo', modo); } catch (e) {}
-  pintarModo();
-  anillo(0);
-  decir('Ahora te escucho con: ' + MOTORES[modo].nombre + '.' + (modo === 'web' && !navigator.onLine ? ' Ojo: ahora no hay internet y este modo la necesita.' : ''));
-  log('Modo de voz: ' + MOTORES[modo].nombre);
-  if (estabaEscuchando) iniciarEscucha();
-}
-
-async function iniciarEscucha() {
-  if (iniciando || escuchando) return;
-  iniciando = true;
-  $('btnEscuchar').disabled = true;
-  document.querySelectorAll('.modo').forEach(b => { b.disabled = true; });
-  try {
-    await MOTORES[modo].iniciar();
-    escuchando = true;
-    orbeEnReposo();
-    ficha('fichaVoz', 'txtVoz', 'escuchando (' + MOTORES[modo].nombre + ')', 'ok');
-    etiquetaBtn('btnEscuchar', 'Pausar a Lumi', 'Pausar', true);
-    decir('Te escucho. Dime, por ejemplo: «Oye Lumi, enciende la cocina» o «Oye Lumi, apaga todo».');
-    log('Escucha activa (' + MOTORES[modo].nombre + ').');
-  } catch (e) {
-    const msg = e && e.message ? e.message : String(e);
-    log('Error con el modo ' + MOTORES[modo].nombre + ': ' + msg);
-    ficha('fichaVoz', 'txtVoz', 'error', '');
-    decir(msg);
-    try { await MOTORES[modo].parar(); } catch (err) {}
-    escuchando = false;
-    orbeEnReposo();
-  } finally {
-    iniciando = false;
-    $('btnEscuchar').disabled = false;
-    document.querySelectorAll('.modo').forEach(b => { b.disabled = false; });
-  }
-}
-
-async function pararEscucha(silencioso) {
-  escuchando = false;
-  try { await MOTORES[modo].parar(); } catch (e) { log('Error al pausar: ' + e.message); }
-  anillo(0);
-  orbeEnReposo();
-  ficha('fichaVoz', 'txtVoz', 'en pausa', 'espera');
-  etiquetaBtn('btnEscuchar', 'Activar a Lumi', 'Escuchar', false);
-  if (!silencioso) {
-    decir('Me quedo en pausa. Pulsa «Activar a Lumi» cuando quieras hablarme.');
-    log('Escucha detenida.');
-  }
-}
-
-$('btnEscuchar').onclick = () => escuchando ? pararEscucha() : iniciarEscucha();
-document.querySelectorAll('.modo').forEach(b => { b.onclick = () => cambiarModo(b.dataset.modo); });
-$('umbral').oninput = () => { $('umbralTxt').textContent = $('umbral').value + '%'; ponerMarca(); };
-// Cambiar la lista de frases o el idioma mientras escucha: reinicia el motor para que tome el cambio
-async function reiniciarSiEscucha() {
-  if (!escuchando) return;
-  await pararEscucha(true);
-  iniciarEscucha();
-}
-$('chkGram').onchange = () => { if (modo === 'vosk') reiniciarSiEscucha(); };
-$('chkWake').onchange = () => { if (modo === 'vosk') reiniciarSiEscucha(); };
-$('chkLumi').onchange = () => { if (modo === 'vosk') reiniciarSiEscucha(); };
-$('selIdioma').onchange = () => { if (modo === 'web') reiniciarSiEscucha(); };
-
-// Instalable como app y disponible sin internet después de la primera visita (solo con https o localhost)
-if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-  navigator.serviceWorker.register('sw.js').catch(e => log('No se pudo preparar el modo sin conexión: ' + e.message));
-}
-pintarModo();
-pintarPruebas();
-
-// Indicador de internet: el proyecto debe funcionar sin red, así que se ve siempre
-function pintarRed() {
-  const on = navigator.onLine;
-  $('fichaRed').className = 'ficha ' + (on ? 'ok' : 'red-off');
-  $('txtRed').textContent = on ? 'sí' : 'no';
-}
-pintarRed();
-window.addEventListener('online', () => { pintarRed(); log('Volvió el internet.'); });
-window.addEventListener('offline', () => {
-  pintarRed();
-  log('Se perdió el internet.');
-  if (modo === 'web') { decir('Se fue el internet. Paso al modo sin internet (Vosk).'); cambiarModo('vosk'); }
-});
-
-// La primera vez, el panel «Cómo usar» aparece abierto
-try { if (!localStorage.getItem('lumiAyudaVista')) { $('ayuda').open = true; localStorage.setItem('lumiAyudaVista', '1'); } } catch (e) {}
-if (location.protocol === 'file:') {
-  $('aviso').hidden = false;
-  log('⚠ Página abierta como archivo (file://). Para Vosk usa Live Server.');
-}
-if (!('serial' in navigator) && !('bluetooth' in navigator)) {
-  log('⚠ Este navegador no puede hablar con el Arduino (ni USB ni Bluetooth). Usa Chrome o Edge (en iPhone no es posible).');
-}
-</script>
+  <script type="module" src="./js/app.js"></script>
 </body>
 </html>
