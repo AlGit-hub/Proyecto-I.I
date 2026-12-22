@@ -1,16 +1,43 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <defs>
-    <radialGradient id="o" cx="35%" cy="30%" r="80%">
-      <stop offset="0" stop-color="#FFF4D6"/>
-      <stop offset=".45" stop-color="#FFC857"/>
-      <stop offset="1" stop-color="#FF9F43"/>
+    <radialGradient id="bg" cx="50%" cy="48%" r="65%">
+      <stop offset="0%" stop-color="#101729"/>
+      <stop offset="100%" stop-color="#070B15"/>
     </radialGradient>
-    <radialGradient id="h" cx="50%" cy="50%" r="50%">
-      <stop offset=".55" stop-color="#FFC857" stop-opacity=".35"/>
-      <stop offset="1" stop-color="#FFC857" stop-opacity="0"/>
+    <linearGradient id="cone" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#FFF2CC" stop-opacity="0.72"/>
+      <stop offset="45%" stop-color="#F5B041" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#F5B041" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="dome" x1="25%" y1="0%" x2="75%" y2="100%">
+      <stop offset="0%" stop-color="#FFFDF7"/>
+      <stop offset="50%" stop-color="#E7D8BE"/>
+      <stop offset="100%" stop-color="#A69376"/>
+    </linearGradient>
+    <radialGradient id="pearl" cx="42%" cy="38%" r="62%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="45%" stop-color="#FFEAB8"/>
+      <stop offset="100%" stop-color="#F5B041"/>
     </radialGradient>
+    <linearGradient id="ripple" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#F8C972" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#FFF3D1" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#F8C972" stop-opacity="0"/>
+    </linearGradient>
   </defs>
-  <rect width="64" height="64" rx="14" fill="#0E1530"/>
-  <circle cx="32" cy="32" r="30" fill="url(#h)"/>
-  <circle cx="32" cy="32" r="19" fill="url(#o)"/>
+
+  <!-- Fondo nocturno sereno -->
+  <rect width="64" height="64" rx="15" fill="url(#bg)"/>
+
+  <!-- Haz suave de luz cálida -->
+  <path d="M27.5 27.5 L36.5 27.5 L50 51 Q32 56.5 14 51 Z" fill="url(#cone)"/>
+
+  <!-- Perla viva de luz -->
+  <circle cx="32" cy="26.5" r="5.2" fill="url(#pearl)"/>
+
+  <!-- Arco / refugio nórdico en cristal cálido -->
+  <path d="M13.5 31.2 C16.5 18.2 24.2 14.2 32 14.2 C39.8 14.2 47.5 18.2 50.5 31.2 C50.8 32.3 49.4 33 48.5 32.1 C44.2 27.2 38.4 24.4 32 24.4 C25.6 24.4 19.8 27.2 15.5 32.1 C14.6 33 13.2 32.3 13.5 31.2 Z" fill="url(#dome)"/>
+
+  <!-- Onda sutil de luz en reposo -->
+  <path d="M16 49.5 Q32 54.5 48 49.5" fill="none" stroke="url(#ripple)" stroke-width="1.8" stroke-linecap="round"/>
 </svg>

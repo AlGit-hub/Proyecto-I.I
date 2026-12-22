@@ -66,13 +66,19 @@
 .brand-mark {
   width: 38px;
   height: 38px;
-  border-radius: 13px;
+  border-radius: 12px;
   display: grid;
   place-items: center;
-  background: radial-gradient(circle at 30% 25%, #FFE8B3 0%, #F5B041 48%, #7C4D12 100%);
-  color: #0B0E17;
-  box-shadow: 0 0 24px rgba(245, 176, 65, 0.32);
+  overflow: hidden;
+  border: 1px solid rgba(248, 201, 114, 0.25);
+  box-shadow: 0 0 22px rgba(245, 176, 65, 0.24);
   flex-shrink: 0;
+}
+
+.brand-mark img {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .brand-text {

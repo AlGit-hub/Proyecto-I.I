@@ -2,7 +2,7 @@
    Cachea el app shell, estilos, módulos ES (incluido js/vosk-worklet.js) y Vosk.
    El modelo .tar.gz de Vosk NO se guarda aquí: Vosk ya lo persiste en IndexedDB. */
 
-const VERSION = 'lumi-v2.0';
+const VERSION = 'lumi-v2.2';
 
 const APP_SHELL = [
   './',
